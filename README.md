@@ -119,7 +119,7 @@ hashtag channels use **#**, private channels use a lock, and DMs use **@**.
 | **/** in Nodes | Search node names or public keys |
 | **Up**, then **Enter** in a channel | Select a message and open Reply / View route |
 | **S** on a successful repeater status page | Open repeater settings |
-| **Esc** | Go back; from Chats, exit to the launcher |
+| **Esc** | Short press: go back. Hold for **3 seconds** to exit to the launcher; release early to cancel the countdown |
 
 The device’s top row uses the same chat, plus, people, map and gear icons as the web toolbar, with the active page highlighted. Desktop web buttons show icons alongside their labels; mobile keeps the full-width icons-only toolbar.
 

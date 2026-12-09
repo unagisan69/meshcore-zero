@@ -98,7 +98,8 @@ async def run(args):
                 keys=[]
                 previous=None  # Force the current image through the LCD on wake.
             for key in keys:
-                await ui.key(key)
+                await ui.input_key(key)
+            ui.tick_exit()
             dark=ui.low_power_ui.control.active and screen_idle.sleeping
             if dark:
                 previous=None  # Refresh fully on key or incoming-message wake.

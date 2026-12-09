@@ -51,7 +51,7 @@ class ConflictTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_escape_exits_without_starting_hardware(self):
         task=asyncio.create_task(start_radio(self.ui,self.backend,AsyncMock(return_value=True)))
-        await asyncio.sleep(0);await self.ui.key('escape');await task
+        await asyncio.sleep(0);await self.ui.input_key('escape_down');self.ui.exit_hold.started-=3;self.ui.tick_exit();await task
         self.assertFalse(self.ui.running);self.backend.start.assert_not_awaited()
 
     async def test_check_failure_and_cancellation_do_not_hang_or_start_hardware(self):

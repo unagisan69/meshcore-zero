@@ -102,6 +102,8 @@ class Keyboard:
         if code in (42,54):
             self.shift.add(code) if value else self.shift.discard(code)
             return None
+        if code==1:
+            return 'escape_down' if value==1 else 'escape_up' if value==0 else None
         if value not in (1,2): return None
         if code in self.SYMBOLS: return self.SYMBOLS[code]
         if code in self.SPECIAL: return self.SPECIAL[code]

@@ -46,6 +46,8 @@ class UI:
         self.toast = ''
         self.toast_until = 0
         self.running = True
+        from .exit_hold import ExitHold
+        self.exit_hold=ExitHold()
         self.screen_idle=None
         from .settings_ui import SettingsUI
         self.settings_ui=SettingsUI(self)
@@ -163,7 +165,7 @@ class UI:
 
     def render_key(self, include_draft=True):
         """Visible model revision; idle input polling must not repaint the UI."""
-        return (self.store.db.total_changes, self.screen, self.menu, self.selected,
+        return (self.exit_hold.revision(), self.store.db.total_changes, self.screen, self.menu, self.selected,
             self.chat['id'] if self.chat else None, self.draft if include_draft else None, self.scroll,
             self.low_power_ui.revision(),self.node_query,self.node_searching,self.message_actions.render_key(),self.settings_ui.render_key(),
             self.toast if time.monotonic() < self.toast_until else '',
@@ -327,12 +329,30 @@ class UI:
             return {'f':'up','x':'down','z':'left','c':'right'}.get(key.lower(),key)
         return key
 
+    def tick_exit(self):
+        if self.exit_hold.ready():
+            self.exit_hold.cancel()
+            self.running=False
+            if self.launch_state:self.launch_ack.set()
+
+    async def input_key(self,key):
+        if key=='escape_down':
+            if self.screen=='update' and self.update_state=='busy':return
+            self.exit_hold.press()
+        elif key=='escape_up':
+            if self.exit_hold.started is None:return
+            self.tick_exit()
+            self.exit_hold.cancel()
+            if self.running:await self.key('escape')
+        else:
+            self.exit_hold.cancel()
+            await self.key(key)
+
     async def key(self, key):
         key=self.navigation_key(key)
         if self.launch_state:
             if self.launch_state=='conflict' and key=='escape':
-                self.running=False
-                self.launch_ack.set()
+                self.notice('Hold Esc for 3 seconds to exit')
             if key=='enter':
                 if self.launch_state=='conflict': self.launch_ack.set()
                 elif self.launch_state=='error': self.running=False
@@ -508,7 +528,7 @@ class UI:
             if self.screen != 'inbox' or self.menu >= 0:
                 self.screen, self.menu, self.selected, self.draft = 'inbox', -1, 0, ''
             else:
-                self.running = False
+                self.notice('Hold Esc for 3 seconds to exit')
             return
         if self.screen in ('inbox', 'nodes'):
             count = len(self.store.chats()) if self.screen == 'inbox' else len(self.visible_nodes())
@@ -674,6 +694,20 @@ class UI:
         return img
 
     def render(self):
+        img=self.render_page()
+        revision=self.exit_hold.revision()
+        if revision:
+            img=img.copy()
+            d=ImageDraw.Draw(img)
+            d.rounded_rectangle((24,39,295,135),8,fill=PANEL,outline=ACCENT,width=2)
+            self.text.draw(img,(40,48),'Keep holding Esc to exit',TEXT,13,True,width=240)
+            self.text.draw(img,(146,70),str(revision[0]),ACCENT,22,True,width=40)
+            d.rounded_rectangle((40,103,279,109),3,fill=BG)
+            d.rounded_rectangle((40,103,40+round(239*revision[1]/30),109),3,fill=ACCENT)
+            self.text.draw(img,(63,117),'Release to cancel / go back',MUTED,10,width=220)
+        return img
+
+    def render_page(self):
         if self.launch_state:
             return self.draw_launch_notice()
         if self.startup_release:
@@ -911,7 +945,7 @@ class UI:
             lines=['MeshZero is running in the background.',
                    'Close it before using the LoRa CAP.',
                    'SSH: sudo systemctl stop meshzero.service',
-                   'Okay checks again. Esc exits.']
+                   'Okay rechecks. Hold Esc to exit.']
         elif self.launch_state=='error':
             lines=[self.launch_error,'The radio has not been started.',
                    'Check MeshZero, then reopen this app.']
