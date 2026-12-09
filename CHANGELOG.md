@@ -2,6 +2,8 @@
 
 ## 1.0.3 — 2026-12-09
 
+- Publish the stable GitHub release and Cardputer app-store update (submission #1464); verify both live registries list 1.0.3 with the tested package checksum.
+
 - Require a continuous three-second Esc hold to exit, with a countdown and progress bar. Short presses go back without closing the app; releasing early cancels the exit. Ignore hardware key repeats and retain update installation protection.
 - Pass 257 local and ARM regression tests. Install through APPLaunch; verify physical LCD countdown transfers, short-press/early-release cancellation and full-hold exit while preserving identity, channels and original messages.
 
