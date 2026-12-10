@@ -2,7 +2,8 @@
 
 Source: MeshCore config API; bundled snapshot retrieved 2026-11-23. Japan uses the community
 920.800/SF12/BW125/CR8 proposal, not a preset in that API.
-Scotland follows the ScotMesh wiki (2026-11-20). See docs/radio.md.
+Scotland follows the ScotMesh wiki (2026-11-20). Sacramento-Foothills follows
+the SacMesh companion guide (checked 2026-12-10). See docs/radio.md.
 """
 PRESETS = {
     'US': dict(frequency=910525000, bandwidth=62500, spreading_factor=7, coding_rate=5, tx_power=20),
@@ -21,10 +22,12 @@ PRESETS = {
     'VN': dict(frequency=920250000, bandwidth=62500, spreading_factor=8, coding_rate=5, tx_power=13),
     'SK': dict(frequency=869618000, bandwidth=62500, spreading_factor=7, coding_rate=5, tx_power=14),
     'SCO': dict(frequency=869618000, bandwidth=62500, spreading_factor=8, coding_rate=8, tx_power=14),
+    'US_SAC': dict(frequency=909875000, bandwidth=62500, spreading_factor=9, coding_rate=5, tx_power=20),
 }
 NAMES = {'US':'USA', 'EU':'Europe (legacy)', 'JP':'Japan', 'CA':'Canada',
          'AU':'Australia', 'NZ':'New Zealand', 'UK':'EU / UK', 'CH':'Switzerland',
-         'CZ':'Czechia', 'NL':'Netherlands', 'PT':'Portugal', 'TH':'Thailand', 'VN':'Vietnam', 'SK':'Slovakia', 'SCO':'Scotland · ScotMesh'}
+         'CZ':'Czechia', 'NL':'Netherlands', 'PT':'Portugal', 'TH':'Thailand', 'VN':'Vietnam', 'SK':'Slovakia', 'SCO':'Scotland · ScotMesh',
+         'US_SAC':'USA · Sacramento-Foothills'}
 PATH_BYTES = {'CA':3, 'AU':2, 'NZ':2, 'CZ':2, 'SK':2, 'SCO':3}
 DEFAULT_SCOPES = {'SCO':'sco'}
 EUROPE = {'EU','UK','CH','CZ','NL','PT','SK','SCO'}

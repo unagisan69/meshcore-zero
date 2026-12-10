@@ -34,6 +34,7 @@ Existing US/EU profiles and per-profile coding-rate overrides are preserved.
 | Netherlands (Limburg) | 869.618 | 62.5 | 8 | 4/8 | 14 | 2 | Available |
 | New Zealand (Gisborne) | 917.375 | 250 | 11 | 4/5 | 20 | 1 | Available |
 | Portugal 433 | 433.375 | 62.5 | 9 | 4/6 | 10 | 1 | Outside rated band |
+| USA · Sacramento-Foothills | 909.875 | 62.5 | 9 | 4/5 | 20 | 1 | Available |
 | USA - Southern California | 927.875 | 62.5 | 7 | 4/5 | 20 | 3 | Experimental opt-in |
 | Vietnam (Deprecated) | 920.250 | 250 | 11 | 4/5 | 13 | 1 | Available |
 
@@ -240,3 +241,19 @@ operation or a particular reduction in efficiency.
 Tests use disposable settings and offline configurations. The physical-device
 UI check leaves the test radio on its existing US preset; no 927 MHz RF
 transmission is performed.
+
+
+## USA · Sacramento-Foothills
+
+The **USA · Sacramento-Foothills** preset uses **909.875 MHz, BW62.5, SF9,
+and CR4/5**, matching the [SacMesh setup guide](https://sacmesh.org/guides/smf-radio-settings/)
+(checked 2026-12-10). It starts unscoped, with conservative **1-byte paths**
+for compatibility with older routes. [SacMesh’s multibyte guidance](https://sacmesh.org/articles/two-byte-path-hashes/)
+explains when a route can use wider paths; adjust the path setting for your route.
+The preset uses the app’s existing 20 dBm default for this band; the guide does
+not specify one transmit-power value for every device.
+
+Contributed by [Kayyluhh in PR #15](https://github.com/unagisan69/meshcore-zero/pull/15).
+Selecting this preset preserves other profiles and message history. Restart
+the radio after saving it to apply the settings. The contributor’s hardware
+field-test report is available in PR #15.
