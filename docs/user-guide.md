@@ -322,7 +322,13 @@ battery display and chime. Settings are shared with the physical app. Save
 changes, then choose **Apply radio settings** to restart the radio briefly while
 keeping the web client connected. The page shows when radio changes are pending.
 GPS broadcasting requires confirmation before sharing precise location, and
-experimental presets retain their warnings and CAP restrictions. Identity keys,
+experimental presets retain their warnings and CAP restrictions.
+**Announce this node** sends one flood advert, the same as the device’s Settings →
+Radio & GPS → Announce this node, so nearby nodes and repeaters can find you. It
+uses the saved node name: save a new name first. When GPS broadcasting is on, the
+page asks before sending, because the announcement can include your location.
+It is unavailable while the radio is starting, applying settings or busy, and
+the regional airtime budget still applies. Identity keys,
 encrypted backup/restore, app updates, network access and low power mode remain
 in the Cardputer’s Settings menu.
 

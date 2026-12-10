@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Add **Announce this node** to the web client’s Settings page, using the same flood-advert path as the device’s Radio & GPS action. Ask before announcing while GPS broadcasting is on, and require an unsaved node name to be saved first.
+- Refuse web announcements until the radio has finished startup checks, while radio settings are being applied, while another transmission or announcement is in progress, and when the regional airtime budget is exhausted. Report other failures without exposing device details.
+- Add web API regression tests for success, readiness, busy and concurrent requests, and failure reporting (275 tests in total).
+
 ## 1.0.7 — 2026-12-10
 
 - Publish the stable GitHub release and Cardputer app-store update (submission #1494); verify both live store registries list 1.0.7 with the tested package checksum.
