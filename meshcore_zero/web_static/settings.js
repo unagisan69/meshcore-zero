@@ -1,32 +1,95 @@
 'use strict';
-let settingsData=null,settingsDirty=false,settingsSaving=false,settingsShown='';
+let settingsData=null,settingsDirty=false,settingsSaving=false,settingsShown='',customEditing=false,settingsTouched=new Set();
 function settingControl(form,key,label,choices,value) {
  const group=element('div','setting-control'),caption=element('label','',label),input=element(choices?'select':'input');
  input.id='setting-'+key;input.name=key;caption.htmlFor=input.id;
  if(choices)for(const [v,text] of choices){const o=element('option','',text);o.value=v;input.append(o);}
- input.value=String(value);input.oninput=()=>{settingsDirty=true;};group.append(caption,input);form.append(group);return input;
+ input.value=String(value);input.oninput=()=>{settingsDirty=true;settingsTouched.add(key);};group.append(caption,input);form.append(group);return input;
+}
+// The custom-profile editor must not discard what the user changed in the main form.
+function settingsDraft(){return Object.fromEntries([...settingsTouched].map(key=>[key,$('setting-'+key).value]));}
+function restoreSettingsDraft(draft){
+ const region=$('setting-region'),kept=new Set();
+ if('region' in draft&&[...region.options].some(o=>o.value===draft.region&&!o.disabled)){region.value=draft.region;region.onchange();kept.add('region');}
+ for(const [key,value] of Object.entries(draft)){
+  const input=$('setting-'+key);
+  if(key==='region'||!input||input.tagName==='SELECT'&&![...input.options].some(o=>o.value===value))continue;
+  input.value=value;kept.add(key);
+ }
+ settingsTouched=kept;settingsDirty=kept.size>0;return settingsDirty;
+}
+async function reloadSettingsKeepingDraft(message){
+ const draft=settingsDraft();customEditing=false;await loadSettings(true);
+ const kept=restoreSettingsDraft(draft);$('settings-state').textContent=message+(kept?' · your other unsaved changes are kept':'');
 }
 async function loadSettings(force=false){
  const data=await api('/api/settings');if(view!=='settings')return;settingsData=data;
  if($('settings-state')&&!settingsDirty&&!settingsSaving)$('settings-state').textContent=data.restarting?'Applying radio settings…':data.restart_required?'Radio changes saved · apply them below':data.result||'Radio settings are active';
  const signature=JSON.stringify(Object.fromEntries(Object.entries(data).filter(([key])=>!['result','restarting','restart_required'].includes(key))));
- if($('settings-form')&&!force&&(settingsDirty||settingsSaving||signature===settingsShown))return;
+ if($('settings-form')&&!force&&(settingsDirty||settingsSaving||customEditing||signature===settingsShown))return;
  settingsShown=signature;
- settingsDirty=false;
+ settingsDirty=false;settingsTouched=new Set();customEditing=false;
  const form=element('form','settings-form');form.id='settings-form';
  const intro=element('p','empty','Preferences apply to the Cardputer too. Radio changes are saved first; Apply radio settings briefly pauses LoRa reception.');
  form.append(intro,element('h3','','Identity'));
  const name=settingControl(form,'name','Node name',null,data.name);name.maxLength=31;
  form.append(element('h3','','Radio & GPS'));
- const region=settingControl(form,'region','Region preset',data.options.map(p=>[p.id,p.title+(p.available?'':' · unsupported CAP')]),data.region);
+ const region=settingControl(form,'region','Region preset',data.options.map(p=>[p.id,p.title+(p.custom?' · custom':'')+(p.available?'':' · unsupported CAP')]),data.region);
  for(const option of region.options)option.disabled=!data.options.find(p=>p.id===option.value).available;
  const detail=element('p','empty');detail.id='settings-radio-detail';form.append(detail);
+ const customBar=element('div','bar'),newCustom=element('button','plain','New custom profile'),editCustom=element('button','plain','Edit custom profile'),deleteCustom=element('button','plain','Delete custom profile');
+ for(const button of [newCustom,editCustom,deleteCustom])button.type='button';
+ customBar.append(newCustom,editCustom,deleteCustom);
+ const editor=element('fieldset','settings-form custom-editor');editor.hidden=true;
+ form.append(customBar,editor);
+ function customField(key,label,choices,value){
+  // No name attribute: custom fields must stay out of the main settings submission.
+  const group=element('div','setting-control'),caption=element('label','',label),input=element(choices?'select':'input');
+  input.id='custom-'+key;caption.htmlFor=input.id;
+  if(choices)for(const [v,text] of choices){const o=element('option','',text);o.value=v;input.append(o);}
+  input.value=String(value);group.append(caption,input);editor.append(group);return input;
+ }
+ function openEditor(p,editing){
+  customEditing=true;const r=p?p.radio:{frequency:910525000,bandwidth:62500,spreading_factor:7,coding_rate:5};
+  editor.replaceChildren(element('legend','',editing?'Edit custom profile':'New custom profile · starts from the selected region'));
+  const title=customField('title','Profile name',null,editing?p.title:'');title.maxLength=32;
+  const frequency=customField('frequency','Frequency (MHz)',null,String(+(r.frequency/1e6).toFixed(6)));frequency.inputMode='decimal';
+  const bandwidth=customField('bandwidth','Bandwidth',[[62500,'62.5 kHz'],[125000,'125 kHz'],[250000,'250 kHz'],[500000,'500 kHz'],[31250,'31.25 kHz'],[15625,'15.625 kHz']],r.bandwidth);
+  const sf=customField('spreading_factor','Spreading factor',[5,6,7,8,9,10,11,12].map(n=>[n,'SF'+n]),r.spreading_factor);
+  const cr=customField('coding_rate','Coding rate',[5,6,7,8].map(n=>[n,'4/'+n]),p?p.coding_rate:r.coding_rate);
+  const size=customField('path_bytes','Path hash',[[1,'1 byte'],[2,'2 bytes'],[3,'3 bytes']],p?p.path_bytes:1);
+  const note=element('p','empty','TX power follows the app’s conservative band default. 868–923 MHz is supported; up to 928 MHz needs experimental confirmation when selected.');
+  const bar=element('div','bar'),saveCustom=element('button','','Save custom profile'),cancel=element('button','plain','Cancel');
+  saveCustom.type=cancel.type='button';bar.append(saveCustom,cancel);editor.append(note,bar);editor.hidden=false;title.focus();
+  async function submit(){
+   const profile={title:title.value,frequency:frequency.value.trim(),bandwidth:Number(bandwidth.value),spreading_factor:Number(sf.value),coding_rate:Number(cr.value),path_bytes:Number(size.value)};
+   if(editing)profile.id=p.id;
+   const body={profile};
+   if(editing&&p.id===data.region&&parseFloat(profile.frequency)>923){if(!confirm('This frequency is above the CAP’s documented 868–923 MHz band. It may fail to tune or have reduced performance. Check local requirements. Continue?'))return;body.confirm_experimental=true;}
+   saveCustom.disabled=true;
+   try{const result=await api('/api/settings/custom',body);
+    await reloadSettingsKeepingDraft(result.saved===data.region?'Custom profile saved · apply radio settings below':'Custom profile saved · choose it in Region preset and save to use it');}
+   catch(error){status.textContent=error.message;}finally{saveCustom.disabled=false;}
+  }
+  saveCustom.onclick=submit;
+  cancel.onclick=()=>{editor.replaceChildren();editor.hidden=true;customEditing=false;};
+  for(const input of editor.querySelectorAll('input'))input.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();submit();}};
+ }
+ newCustom.onclick=()=>openEditor(data.options.find(p=>p.id===region.value),false);
+ editCustom.onclick=()=>openEditor(data.options.find(p=>p.id===region.value),true);
+ deleteCustom.onclick=async()=>{
+  const p=data.options.find(p=>p.id===region.value);
+  if(!confirm('Delete the custom profile “'+p.title+'”? Its saved scope and overrides are removed too.'))return;
+  try{await api('/api/settings/custom/delete',{id:p.id});await reloadSettingsKeepingDraft('Custom profile deleted');}
+  catch(error){status.textContent=error.message;}
+ };
+ function customButtons(){const p=data.options.find(p=>p.id===region.value);editCustom.hidden=deleteCustom.hidden=!p.custom;deleteCustom.disabled=p.id===data.region;deleteCustom.title=p.id===data.region?'Select and apply another region first':'';}
  const coding=settingControl(form,'coding_rate','Coding rate',[5,6,7,8].map(n=>[n,'4/'+n]),data.coding_rate);
  const scope=settingControl(form,'scope','Region scope · blank = unscoped',null,data.scope);scope.maxLength=31;
  const path=settingControl(form,'path_bytes','Path hash',[[1,'1 byte'],[2,'2 bytes'],[3,'3 bytes']],data.path_bytes);
  const gps=settingControl(form,'gps_broadcast','GPS broadcasting',[['off','Off · local only'],['on','On · share location']],data.gps_broadcast);
  function radioDetail(){const p=data.options.find(p=>p.id===region.value),r=p.radio;detail.textContent=`${(r.frequency/1e6).toFixed(3)} MHz · SF${r.spreading_factor} · BW${r.bandwidth/1000} kHz · ${r.tx_power} dBm`+(p.experimental?' · experimental':'');}
- radioDetail();region.onchange=()=>{settingsDirty=true;const p=data.options.find(p=>p.id===region.value);coding.value=String(p.radio.coding_rate);scope.value=p.scope||'';path.value=String(p.path_bytes||1);radioDetail();};
+ radioDetail();customButtons();region.onchange=()=>{settingsDirty=true;customButtons();const p=data.options.find(p=>p.id===region.value);coding.value=String(p.coding_rate);scope.value=p.scope||'';path.value=String(p.path_bytes||1);radioDetail();};
  form.append(element('h3','','Display & sound'));
  settingControl(form,'auto_dim','Auto-dim',[['30','30 seconds'],['60','60 seconds'],['300','5 minutes'],['0','Never']],data.auto_dim);
  settingControl(form,'wake_current_channel','Wake on message',[['on','On · 10 seconds'],['off','Off']],data.wake_current_channel);

@@ -101,7 +101,10 @@ def catalog(store=None,settings=None):
                 if key!=PROFILE_PREFIX+row['id']:raise ValueError('Invalid saved profile')
                 result.setdefault(row['id'],row)  # Retain a selected/removed upstream profile.
             except (ValueError,TypeError,KeyError):continue
-    return result
+    # The user's own profiles are listed first and are never replaced by a refresh.
+    from .custom_profiles import rows as custom_rows
+    custom=custom_rows(store,settings)
+    return {**custom,**{key:row for key,row in result.items() if key not in custom}}
 
 
 def selected_profile(store,region):

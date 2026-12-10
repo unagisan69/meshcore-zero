@@ -34,8 +34,8 @@ Existing US/EU profiles and per-profile coding-rate overrides are preserved.
 | Netherlands (Limburg) | 869.618 | 62.5 | 8 | 4/8 | 14 | 2 | Available |
 | New Zealand (Gisborne) | 917.375 | 250 | 11 | 4/5 | 20 | 1 | Available |
 | Portugal 433 | 433.375 | 62.5 | 9 | 4/6 | 10 | 1 | Outside rated band |
-| USA · Sacramento-Foothills | 909.875 | 62.5 | 9 | 4/5 | 20 | 1 | Available |
 | USA - Southern California | 927.875 | 62.5 | 7 | 4/5 | 20 | 3 | Experimental opt-in |
+| USA · Sacramento-Foothills | 909.875 | 62.5 | 9 | 4/5 | 20 | 1 | Available |
 | Vietnam (Deprecated) | 920.250 | 250 | 11 | 4/5 | 13 | 1 | Available |
 
 These are offline community starting points, not universal national settings or
@@ -155,6 +155,27 @@ Select it in Settings → Radio & GPS → Region and restart to apply. Existing 
 channels, radio profiles and per-region coding-rate overrides are preserved.
 This configures the radio and path width; it does not join community channels
 or change their flood scopes. Slovakia over-the-air testing remains pending.
+
+## Custom profiles
+
+Region → **N** (or **New custom profile** on the web Settings page) creates a
+profile from the highlighted preset’s values; **E** edits or deletes a custom
+profile. Profiles are stored as `custom_profile_CUSTOM_xxxxxxxx` settings, with
+IDs in their own namespace that the upstream catalog never uses. They go through
+the same parameter validation as API presets, plus the CAP band rule: 868–923 MHz
+works normally, 923–928 MHz needs the per-parameter experimental acknowledgement,
+and anything else is refused. TX power is not user-settable; it follows the
+same conservative band defaults as presets. The European airtime budget applies by
+frequency, so 868 MHz custom profiles are covered.
+
+Saving never selects a profile or retunes the radio. Editing the profile in use
+updates its selected snapshot (it takes effect at the next radio start). The
+profile’s own coding rate and path size replace any earlier per-profile overrides;
+its scope override is kept. If an edit to the profile in use makes it experimental,
+confirmation is required first. Editing a profile that is not in use discards its
+old snapshot. You cannot delete the profile in use. Deleting a profile also removes
+its scope, override and acknowledgement settings. Encrypted backups validate and
+restore custom profiles, with up to 16 per device.
 
 ## Burst-friendly airtime accounting
 

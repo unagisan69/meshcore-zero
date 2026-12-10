@@ -88,12 +88,17 @@ def validate(data):
     if settings.get('identity'):stored_key(settings['identity'])
     if settings.get('identity_backup'):stored_key(settings['identity_backup'])
     from .preset_catalog import catalog,validate_entries,validate_entry,can_use,ACK_PREFIX,CACHE_KEY,PROFILE_PREFIX
+    from . import custom_profiles
+    if sum(k.startswith(custom_profiles.PREFIX) for k in settings)>custom_profiles.LIMIT:fail()
     try:
         if settings.get(CACHE_KEY):validate_entries(json.loads(settings[CACHE_KEY]))
         for key,value in settings.items():
             if key.startswith(PROFILE_PREFIX):
                 row=validate_entry(json.loads(value))
                 if key!=PROFILE_PREFIX+row['id']:fail()
+            if key.startswith(custom_profiles.PREFIX):
+                row=custom_profiles.validate_custom(json.loads(value))
+                if key!=custom_profiles.PREFIX+row['id']:fail()
         profiles=catalog(settings=settings)
     except (ValueError,KeyError,TypeError):fail()
     current=settings.get('region','US')

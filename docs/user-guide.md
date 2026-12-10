@@ -164,8 +164,33 @@ the newer board’s antenna-switch expander.
 including **Hungary**, Brazil, Costa Rica, Australian variants, Netherlands
 (Limburg), New Zealand (Gisborne), USA (Southern California), and legacy presets.
 Hungary uses **869.618 MHz / SF7 / BW62.5 / CR4/5 / 2-byte paths**.
-Japan (experimental), Scotland / ScotMesh, and the legacy EU profile remain
-available alongside the API list.
+Japan (experimental), Scotland / ScotMesh, **USA · Sacramento-Foothills**, and
+the legacy EU profile remain available alongside the API list.
+Sacramento-Foothills uses **909.875 MHz / SF9 / BW62.5 / CR4/5 / 1-byte paths**
+at 20 dBm, with no default scope.
+
+### Custom radio profiles
+
+If your local mesh uses settings that no preset covers, create your own profile.
+In the Region picker, highlight the preset closest to what you need and press
+**N**. The editor starts from that preset’s values, including any coding rate or path size you saved for it. Type a name (up to 32 bytes),
+press Enter, then set the frequency in MHz, bandwidth, spreading factor, coding
+rate and path hash size. Use Up/Down to move, Enter to edit or change a value,
+and Z/C to step back or forward. Choose **Save profile**. Saving a profile does
+not select it or retune the radio: highlight it and press Enter, then restart.
+
+Custom profiles are marked **· custom** and appear first in the list. Highlight
+one and press **E** to edit or delete it. Edits to the profile you are using take
+effect after a restart. You cannot delete the profile in use; select another
+region first. You can keep up to 16 custom profiles.
+
+Custom profiles are stored only on this device. Preset refreshes and app updates
+never change or remove them, and encrypted full backups include them. They follow
+the same rules as presets. 868–923 MHz works normally; frequencies up to 928 MHz
+need the Cancel-first experimental confirmation; 433 MHz and other bands are
+refused. TX power follows the app’s conservative band default (20 dBm at 900 MHz,
+14 dBm at 868 MHz), and European 868 MHz profiles keep the hourly airtime
+budget.
 
 Presets refresh quietly from the [MeshCore configuration API](https://api.meshcore.nz/api/v1/config)
 at startup when the cache is over 24 hours old. Press **R** in the Region
@@ -322,7 +347,11 @@ battery display and chime. Settings are shared with the physical app. Save
 changes, then choose **Apply radio settings** to restart the radio briefly while
 keeping the web client connected. The page shows when radio changes are pending.
 GPS broadcasting requires confirmation before sharing precise location, and
-experimental presets retain their warnings and CAP restrictions. Identity keys,
+experimental presets retain their warnings and CAP restrictions. **New custom
+profile** creates a profile starting from the selected region preset. When a
+custom profile is selected in the list, **Edit custom profile** and **Delete
+custom profile** appear. Choose the profile as the Region preset and save to use
+it. Identity keys,
 encrypted backup/restore, app updates, network access and low power mode remain
 in the Cardputer’s Settings menu.
 

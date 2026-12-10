@@ -313,6 +313,8 @@ class WebServer:
     async def post(self, path, body):
         if path == '/api/settings':return 200, await self.settings.save(body)
         if path == '/api/settings/restart':return 202, self.settings.restart(body)
+        if path == '/api/settings/custom':return 200, self.settings.save_custom(body)
+        if path == '/api/settings/custom/delete':return 200, self.settings.delete_custom(body)
         if path == '/api/repeater':
             return 202, self.repeaters.start(body)
         if path == '/api/message-dm':
