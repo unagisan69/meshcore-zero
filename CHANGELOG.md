@@ -2,6 +2,8 @@
 
 ## 1.0.5 — 2026-12-10
 
+- Publish the corrected stable GitHub release and Cardputer app-store update (submission #1480); verify both live registries list 1.0.5 with the tested package checksum. Close the superseded 1.0.4 submission.
+
 - Keep the optional non-root receiver unit in the app’s private directory and register it with the user service manager when enabled, meeting the app-store install-path policy. Refresh that link after upgrades and stop an already-running receiver even if its old unit file was removed.
 - Queue background startup without holding the foreground app open during radio initialization, allow slower first-time registration, and report failed worker startup on the next foreground handoff.
 - Supersede the rejected 1.0.4 store submission; preserve the existing 1.0.4 GitHub package.
