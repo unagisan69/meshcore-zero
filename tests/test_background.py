@@ -1,5 +1,7 @@
 import asyncio
 from pathlib import Path
+from types import SimpleNamespace
+import json
 import tempfile
 import unittest
 from unittest.mock import AsyncMock,patch,Mock
@@ -65,7 +67,7 @@ class BackgroundTests(unittest.IsolatedAsyncioTestCase):
         class FakeBackend:
             def __init__(inner,store,**kwargs):inner.store=store;inner.engine=None;inner.closed=False;self.backend=inner
             async def start(inner):
-                inner.engine=object();inner.store.add('#testing','Example','background receive',unread=True);started.set()
+                inner.engine=SimpleNamespace(is_running=True);inner.signal=Mock();inner.store.add('#testing','Example','background receive',unread=True);started.set()
             async def close(inner):inner.closed=True
         with patch('meshcore_zero.radio.Backend',FakeBackend),patch('meshcore_zero.background.is_running',new=AsyncMock(return_value=False)),patch.dict('os.environ',{'NOTIFY_SOCKET':''}):
             task=asyncio.create_task(receiver(self.tmp.name));await started.wait()
@@ -101,3 +103,44 @@ class BackgroundTests(unittest.IsolatedAsyncioTestCase):
         with patch('meshcore_zero.background.command',new=AsyncMock(side_effect=replies)):
             await self.control.stop()
         self.assertIn('Receiver failed',self.store.get('background_error'))
+
+    async def test_background_serves_authenticated_web_and_releases_listener_on_exit(self):
+        from meshcore_zero.web import WebControl,WebServer
+        from meshcore_zero.web_auth import COOKIE
+        self.store.set('background_receiver','on')
+        self.store.set('web_enabled','on');self.store.set('web_access','wifi')
+        self.store.add('public','Example','stored message')
+        ready=asyncio.Event();controls=[]
+        class FakeBackend:
+            def __init__(inner,store,**kwargs):
+                inner.engine=None;inner.region='US';inner.state='Radio';inner.error=''
+                inner.send_lock=asyncio.Lock();inner.signal=Mock()
+                inner.closed=False;self.backend=inner
+            async def start(inner):inner.engine=SimpleNamespace(is_running=True,prefs=SimpleNamespace(node_name='Example'))
+            async def close(inner):inner.closed=True
+            def update_location_policy(inner):pass
+        apply=WebControl.apply
+        async def start_web(control):
+            with patch('meshcore_zero.web.web_port',return_value=0):await apply(control)
+            controls.append(control);ready.set()
+        async def request(port,path,token=''):
+            reader,writer=await asyncio.open_connection('127.0.0.1',port)
+            writer.write(f'GET {path} HTTP/1.1\r\nHost: localhost:{port}\r\nCookie: {COOKIE}={token}\r\n\r\n'.encode());await writer.drain()
+            response=await reader.read();writer.close();await writer.wait_closed()
+            return response
+        with patch('meshcore_zero.radio.Backend',FakeBackend),patch('meshcore_zero.background.is_running',new=AsyncMock(return_value=False)),patch.object(WebControl,'apply',start_web),patch.dict('os.environ',{'NOTIFY_SOCKET':''}):
+            task=asyncio.create_task(receiver(self.tmp.name))
+            try:
+                await asyncio.wait_for(ready.wait(),3)
+                control=controls[0];port=control.server.port
+                self.assertIn(b'401 Unauthorized',await request(port,'/api/state'))
+                control.auth.start();token=control.auth.pair(control.auth.code)
+                response=await request(port,'/api/state?chat=public',token)
+                self.assertIn(b'200 OK',response);self.assertIn(b'stored message',response)
+            finally:
+                task.cancel()
+                with self.assertRaises(asyncio.CancelledError):await task
+            self.assertTrue(self.backend.closed);self.assertIsNone(control.server)
+            with self.assertRaises(OSError):await asyncio.open_connection('127.0.0.1',port)
+            # Paired credentials survive a new foreground/background controller.
+            self.assertTrue(WebControl(UI(self.store)).auth.valid(token))

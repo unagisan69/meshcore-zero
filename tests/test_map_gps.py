@@ -139,6 +139,19 @@ class MapTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sent,[1001,1999])
         self.assertTrue(all(call.kwargs=={'notify':False} for call in backend.announce.await_args_list))
 
+    async def test_background_gps_demand_does_not_automatically_broadcast(self):
+        u=self.ui;backend=Backend(self.store);backend.engine=CompanionRadio(None,LocalIdentity(SEED));backend.engine._running=True
+        backend.gps=u.gps;u.backend=backend;self.store.set('gps_broadcast','on')
+        u.web.server=SimpleNamespace(gps_until=float('inf'))
+        class Port:
+            def read(self):return [sentence('GNGGA,123519,4807.038,N,01131.000,E,1,08,0.9,0,M,0,M,,')]
+            def close(self):pass
+        u.gps.serial=Port();backend.announce=AsyncMock()
+        async def tick(_):
+            self.assertIsNotNone(u.gps.fresh());u.running=False
+        with patch('meshcore_zero.gps.asyncio.sleep',side_effect=tick):await u.gps.run(allow_broadcast=False)
+        backend.announce.assert_not_awaited()
+
     async def test_advert_metadata_survives_contact_persistence_and_only_accepts_verified_callback(self):
         u=self.ui;backend=Backend(self.store);backend.engine=CompanionRadio(None,LocalIdentity(SEED))
         peer=LocalIdentity(bytes(range(32,64)));packet=PacketBuilder.create_advert(peer,name='Peer',lat=55.96,lon=-3.18)

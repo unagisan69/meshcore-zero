@@ -79,7 +79,9 @@ class Keyboard:
                 break
         if self.fd is None: raise RuntimeError('Cardputer keyboard not found')
         # Prevent keys leaking into launcher while the client owns the screen.
-        self.grabbed = not os.getenv('APPLAUNCH_LINUX_KEYBOARD_DEVICE')
+        # Own the real evdev device even under APPLaunch: its parallel Esc
+        # watchdog otherwise kills our process group mid-service handoff.
+        self.grabbed = True
         if self.grabbed:
             fcntl.ioctl(self.fd,0x40044590,1)
         self.shift=set()

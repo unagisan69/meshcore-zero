@@ -63,6 +63,7 @@ async def run(args):
             except Exception as exc:
                 ui.launch_state='error';ui.launch_error=str(exc)
                 backend.error=str(exc);backend.state='Radio not started';return
+            await ui.web.apply()  # The receiver must release its listener first.
             await start_radio(ui,backend)
         startup=asyncio.create_task(foreground_radio())
         from .startup_update import check_at_startup
@@ -88,7 +89,6 @@ async def run(args):
         gps_task=asyncio.create_task(ui.gps.run(advert_task))
         ui.tasks.add(gps_task)
         gps_task.add_done_callback(ui.tasks.discard)
-        await ui.web.apply()
         if store.get('background_error'):ui.notice('Background receiver failed · check service logs')
         previous=None
         started=loop.time()
@@ -144,16 +144,16 @@ async def run(args):
             except Exception:logging.getLogger(__name__).error('Could not save restore result notice')
         await sound.close()
         await screen_idle.close()
-        if keyboard:
-            loop.remove_reader(keyboard.fd)
-            keyboard.close()
-        if fb: fb.close()
-        ui.updater.cleanup()
         if not ui.restart_requested and not ui.pending_restore:
             try:await ui.background.start()
             except Exception as exc:
                 store.set('background_error',str(exc))
                 logging.getLogger(__name__).error('Background reception unavailable: %s',exc)
+        if keyboard:
+            loop.remove_reader(keyboard.fd)
+            keyboard.close()
+        if fb: fb.close()
+        ui.updater.cleanup()
         store.db.close()
     if ui.restart_requested:
         command=['meshcore-zero']

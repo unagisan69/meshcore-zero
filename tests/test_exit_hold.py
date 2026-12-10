@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest.mock import patch,mock_open,call
 from meshcore_zero.exit_hold import ExitHold
 from meshcore_zero.hardware import Keyboard
 from meshcore_zero.store import Store
@@ -56,3 +57,11 @@ class ExitTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(k.translate(1,1,2))
         self.assertEqual(k.translate(1,1,0),'escape_up')
         self.assertEqual(k.translate(1,45,2),'x')
+
+    def test_applaunch_keyboard_is_exclusive_until_cleanup(self):
+        with patch.dict('os.environ',{'APPLAUNCH_LINUX_KEYBOARD_DEVICE':'/dev/input/event3'}),patch('meshcore_zero.hardware.glob.glob',return_value=['/sys/class/input/event3/device/name']),patch('builtins.open',mock_open(read_data='tca8418')),patch('meshcore_zero.hardware.os.open',return_value=55),patch('meshcore_zero.hardware.os.close') as close,patch('meshcore_zero.hardware.fcntl.ioctl') as ioctl:
+            keyboard=Keyboard()
+            ioctl.assert_called_once_with(55,0x40044590,1)
+            keyboard.close()
+            self.assertEqual(ioctl.call_args_list[-1],call(55,0x40044590,0))
+            close.assert_called_once_with(55)

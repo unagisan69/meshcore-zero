@@ -118,7 +118,7 @@ class GPS:
     def revision(self):
         fix=self.fresh();last=self.parser.last_fix
         return (self.status,self.parser.satellites,(round(fix.latitude,5),round(fix.longitude,5)) if fix else None,int(time.monotonic()-last.updated)//10 if last else None)
-    async def run(self,startup_advert=None):
+    async def run(self,startup_advert=None,*,allow_broadcast=True):
         retry=0
         try:
             while self.ui.running:
@@ -126,7 +126,7 @@ class GPS:
                 ready=backend and backend.engine and backend.engine.is_running
                 web=getattr(getattr(self.ui,'web',None),'server',None)
                 browser_gps=web and getattr(web,'gps_until',0)>time.monotonic()
-                wanted=browser_gps or self.ui.screen.startswith('map') or self.ui.screen=='gps_sharing' or self.ui.store.get('gps_broadcast','off')=='on'
+                wanted=browser_gps or self.ui.screen.startswith('map') or self.ui.screen=='gps_sharing' or allow_broadcast and self.ui.store.get('gps_broadcast','off')=='on'
                 if not ready or not wanted:
                     self.close();self.status='GPS idle' if ready else 'GPS needs active CAP'
                 elif self.serial is None and time.monotonic()>=retry:
@@ -157,7 +157,7 @@ class GPS:
                 if ready:
                     backend.update_location_policy()
                     now=time.monotonic()
-                    if (self.serial and self.ui.store.get('gps_broadcast','off')=='on' and self.fresh()
+                    if (allow_broadcast and self.serial and self.ui.store.get('gps_broadcast','off')=='on' and self.fresh()
                         and (startup_advert is None or startup_advert.done())
                         and not self.ui.launch_state and not self.ui.startup_release and self.ui.screen!='update'
                         and now>=max(self.last_broadcast+BROADCAST_SECONDS,self.retry_at)

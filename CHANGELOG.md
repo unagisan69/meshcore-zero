@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.7 — 2026-12-10
+
+- Prevent APPLaunch’s parallel Esc watchdog from killing foreground shutdown before the receiver resumes; keep exclusive keyboard ownership until the handoff is queued. Start the foreground web listener only after the receiver releases its port.
+- Keep the configured web client available while the optional background receiver runs, retaining paired-browser access, messaging, settings, repeater management and local GPS map centring. Release the web listener and radio before foreground handoff; keep automatic GPS adverts, chimes and display ownership off in the background.
+
+- Pass 271 local tests and 28 focused ARM regressions. Verify packaged APPLaunch startup, physical LCD transfers, authenticated web access in both modes and automatic receiver/web resumption after holding Esc. The full ARM run exposed an unrelated Japan energy-sensing timing assertion; all other tests pass with the test dependencies loaded.
+
 ## 1.0.6 — 2026-12-10
 
 - Publish the stable GitHub release and Cardputer app-store update (submission #1490); verify both live registries list 1.0.6 with the tested package checksum.

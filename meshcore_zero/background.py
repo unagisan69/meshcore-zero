@@ -56,11 +56,16 @@ class BackgroundControl:
         self.store.set('background_error','')
 
 async def receiver(directory=None):
-    """No display, keyboard, Wi-Fi changes, web listener, startup advert or chime."""
+    """Receive and serve the configured web client without owning the display."""
     from .store import Store
     from .radio import Backend
     store=Store(directory or data_directory(),recover_pending=False)
-    backend=Backend(store,notify=lambda message:None)
+    from .ui import UI
+    from .signal_log import monitor
+    ui=UI(store)
+    backend=Backend(store,notify=ui.notice)
+    ui.backend=backend
+    backend.gps=ui.gps
     stopped=asyncio.Event();loop=asyncio.get_running_loop()
     for sig in (signal.SIGTERM,signal.SIGINT):loop.add_signal_handler(sig,stopped.set)
     try:
@@ -68,6 +73,10 @@ async def receiver(directory=None):
         if await is_running():raise ServiceError('MeshZero is running; receiver not started')
         await backend.start()
         if not backend.engine:raise ServiceError('Background radio startup failed')
+        await ui.web.apply()
+        for work in (monitor(backend),ui.gps.run(allow_broadcast=False)):
+            task=asyncio.create_task(work);ui.tasks.add(task);task.add_done_callback(ui.tasks.discard)
+        if ui.web.error:log.warning('Background web client: %s',ui.web.error)
         # Notify readiness only after the CAP is initialized and subscriptions exist.
         address=os.getenv('NOTIFY_SOCKET')
         if address:
@@ -78,6 +87,11 @@ async def receiver(directory=None):
         log.info('Background receiver ready')
         await stopped.wait()
     finally:
+        ui.running=False
+        await ui.web.close()
+        tasks=list(ui.tasks)
+        for task in tasks:task.cancel()
+        await asyncio.gather(*tasks,return_exceptions=True)
         await backend.close();store.db.close()
         log.info('Background receiver stopped; radio released')
 
@@ -105,7 +119,7 @@ class BackgroundUI:
         u=self.ui;img=Image.new('RGB',(320,170),BG);d=ImageDraw.Draw(img);u.draw_tabs(img)
         enabling=not u.background.enabled
         u.text.draw(img,(10,25),'Background receiver',TEXT,13,True,300)
-        lines=(['Keep receiving after closing MeshCore.', 'Disable this BEFORE using another app', 'that uses the LoRa radio CAP.', 'Reopening MeshCore takes radio control.', 'Brief radio pause during handoff.'] if enabling else ['Stop receiving while MeshCore is closed.', 'Exit will fully release the LoRa CAP.', 'Other LoRa apps can then use the radio.'])
+        lines=(['Keep receiving and web access on close.', 'Disable this BEFORE using another app', 'that uses the LoRa radio CAP.', 'Reopening MeshCore takes radio control.', 'Brief radio pause during handoff.'] if enabling else ['Stop receiving while MeshCore is closed.', 'Exit will fully release the LoRa CAP.', 'Other LoRa apps can then use the radio.'])
         if self.state=='error':lines=[self.error,'No preference was changed.']
         for i,line in enumerate(lines):u.text.draw(img,(10,48+i*13),line,MUTED,10,width=300)
         for i,label in enumerate(('Cancel','Enable' if enabling else 'Disable')):
