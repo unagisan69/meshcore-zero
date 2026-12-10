@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.8 — 2026-12-10
 
-- Review and integrate PRs #15 and #16 together; pass all 286 combined regressions, including web draft preservation and effective override copying.
+- Review and integrate PRs #15 and #16 together; pass all 286 combined regressions, including web draft preservation and effective override copying. Pass the focused ARM feature tests (browser DOM regression runs locally and in CI). Verify the installed custom-profile editor through APPLaunch and physical LCD transfers without saving a new profile or changing the active radio; verify authenticated foreground/background web access.
 
 - Add custom radio profiles. In the Region picker, **N** creates a profile from the highlighted preset and **E** edits or deletes one. The web Settings page has matching New/Edit/Delete custom profile controls. Custom profiles appear first, are stored locally in their own namespace, and survive preset refreshes and app updates. Encrypted backups include them.
 - Apply the same band rules to custom profiles as to presets: 868–923 MHz works normally, up to 928 MHz needs the Cancel-first experimental confirmation, and other bands are refused. TX power follows the conservative band defaults. Saving never selects or retunes the radio, and the profile in use cannot be deleted.
