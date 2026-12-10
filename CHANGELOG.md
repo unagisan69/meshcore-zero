@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.5 — 2026-12-10
+
+- Keep the optional non-root receiver unit in the app’s private directory and register it with the user service manager when enabled, meeting the app-store install-path policy. Refresh that link after upgrades and stop an already-running receiver even if its old unit file was removed.
+- Supersede the rejected 1.0.4 store submission; preserve the existing 1.0.4 GitHub package.
+- Pass 266 local and ARM tests and the official store install-path validator. Verify packaged APPLaunch startup safely stops the running receiver after removal of its old unit file.
+
 ## 1.0.4 — 2026-12-10
 
 - Add an optional non-root background receiver, Off by default, with an explicit LoRa-conflict warning before enabling. Keep receiving into existing channel/DM history while the foreground app is closed; stop the service before foreground radio startup. Brief radio pauses occur during handoff.

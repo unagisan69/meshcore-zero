@@ -50,7 +50,7 @@ Type=Application
     icon=stage/'usr/share/APPLaunch/share/images/meshcore-zero.png'
     icon.parent.mkdir(parents=True,exist_ok=True)
     shutil.copy2(ROOT/'packaging/icon.png',icon)
-    write('usr/lib/systemd/user/meshcore-zero-receiver.service','''[Unit]
+    write('usr/share/meshcore-zero/meshcore-zero-receiver.service','''[Unit]
 Description=MeshCore Zero optional background receiver
 
 [Service]

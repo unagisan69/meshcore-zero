@@ -7,6 +7,7 @@ import signal
 from .radio_conflict import command,ServiceError,is_running
 
 UNIT='meshcore-zero-receiver.service'
+UNIT_FILE=Path('/usr/share/meshcore-zero')/UNIT
 log=logging.getLogger(__name__)
 
 def data_directory():
@@ -22,10 +23,10 @@ class BackgroundControl:
         if not self.allowed:return
         code,text=await command('/usr/bin/systemctl','--user','show',UNIT,'--property=LoadState,ActiveState,MainPID')
         fields=dict(line.split('=',1) for line in text.splitlines() if '=' in line)
-        if fields.get('LoadState')=='not-found':return
+        if fields.get('LoadState')=='not-found' and fields.get('ActiveState','inactive') in ('inactive','failed') and fields.get('MainPID','0')=='0':return
         if code and not fields and not self.enabled:return
         if fields.get('LoadState')=='masked' and fields.get('ActiveState') in ('inactive','failed') and fields.get('MainPID')=='0':return
-        if code or fields.get('LoadState')!='loaded':raise ServiceError('Cannot check background receiver')
+        if fields.get('LoadState') not in ('loaded','not-found') or code and fields.get('LoadState')!='not-found':raise ServiceError('Cannot check background receiver')
         code,_=await command('/usr/bin/systemctl','--user','stop',UNIT,timeout=25)
         if code:raise ServiceError('Cannot stop background receiver; radio not started')
         code,text=await command('/usr/bin/systemctl','--user','show',UNIT,'--property=ActiveState,MainPID')
@@ -34,12 +35,15 @@ class BackgroundControl:
             raise ServiceError('Background receiver still owns the radio')
     async def prepare(self):
         if not self.allowed:raise ServiceError('Background reception requires the installed app data directory')
+        code,_=await command('/usr/bin/systemctl','--user','link',str(UNIT_FILE))
+        if code:raise ServiceError('Cannot register background receiver user unit')
         code,_=await command('/usr/bin/systemctl','--user','daemon-reload')
         if code:raise ServiceError('User service manager is unavailable')
         code,text=await command('/usr/bin/systemctl','--user','show',UNIT,'--property=LoadState')
         if code or 'LoadState=loaded' not in text:raise ServiceError('Background receiver unit is unavailable')
     async def start(self):
         if not self.allowed or not self.enabled:return
+        await self.prepare()  # Register/refresh the private unit after package upgrades.
         code,_=await command('/usr/bin/systemctl','--user','start',UNIT,timeout=30)
         if code:raise ServiceError('Background receiver failed; check user service logs')
         self.store.set('background_error','')

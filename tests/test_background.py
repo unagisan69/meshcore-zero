@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import AsyncMock,patch,Mock
-from meshcore_zero.background import BackgroundControl,UNIT,receiver
+from meshcore_zero.background import BackgroundControl,UNIT,UNIT_FILE,receiver
 from meshcore_zero.radio_conflict import ServiceError
 from meshcore_zero.store import Store
 from meshcore_zero.ui import UI
@@ -21,7 +21,7 @@ class BackgroundTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.control.enabled)
 
     async def test_enable_validates_unit_before_saving_and_failed_stop_preserves_setting(self):
-        with patch('meshcore_zero.background.command',new=AsyncMock(side_effect=[(0,''),(0,'LoadState=loaded\n')])):
+        with patch('meshcore_zero.background.command',new=AsyncMock(side_effect=[(0,''),(0,''),(0,'LoadState=loaded\n')])):
             await self.control.set_enabled(True)
         self.assertTrue(self.control.enabled)
         with patch('meshcore_zero.background.command',new=AsyncMock(return_value=(1,''))):
@@ -36,8 +36,9 @@ class BackgroundTests(unittest.IsolatedAsyncioTestCase):
         self.store.set('background_receiver','on')
         with patch('meshcore_zero.background.command',new=AsyncMock(side_effect=[(0,'LoadState=loaded\n'),(0,''),(0,'ActiveState=active\nMainPID=123\n')])):
             with self.assertRaises(ServiceError):await self.control.stop()
-        with patch('meshcore_zero.background.command',new=AsyncMock(return_value=(1,''))):
-            with self.assertRaises(ServiceError):await self.control.start()
+        replies=[(0,''),(0,''),(0,'LoadState=loaded\n'),(1,'')]
+        with patch('meshcore_zero.background.command',new=AsyncMock(side_effect=replies)):
+            with self.assertRaisesRegex(ServiceError,'Background receiver failed'):await self.control.start()
 
     async def test_warning_defaults_to_cancel_and_enable_requires_explicit_choice(self):
         ui=UI(self.store);ui.settings_ui.focus('background');await ui.key('enter')
@@ -79,3 +80,17 @@ class BackgroundTests(unittest.IsolatedAsyncioTestCase):
         other=Store(self.tmp.name,recover_pending=False)
         other.db.close()
         self.assertEqual(self.store.db.execute('SELECT status FROM messages WHERE id=?',(mid,)).fetchone()[0],'sending')
+
+    async def test_enabled_start_registers_private_unit_after_upgrade(self):
+        self.store.set('background_receiver','on')
+        replies=[(0,''),(0,''),(0,'LoadState=loaded\n'),(0,'')]
+        with patch('meshcore_zero.background.command',new=AsyncMock(side_effect=replies)) as command:
+            await self.control.start()
+            self.assertEqual(command.call_args_list[0].args,('/usr/bin/systemctl','--user','link',str(UNIT_FILE)))
+            self.assertEqual(command.call_args_list[-1].args,('/usr/bin/systemctl','--user','start',UNIT))
+
+    async def test_removed_unit_with_live_process_is_stopped_before_handoff(self):
+        replies=[(0,'LoadState=not-found\nActiveState=active\nMainPID=123\n'),(0,''),(0,'ActiveState=inactive\nMainPID=0\n')]
+        with patch('meshcore_zero.background.command',new=AsyncMock(side_effect=replies)) as command:
+            await self.control.stop()
+            self.assertEqual(command.call_args_list[1].args[2:4],('stop',UNIT))
