@@ -32,6 +32,7 @@ class UI:
         self.menu = -1
         self.experimental_entry=None
         self.experimental_choice=0
+        self.experimental_custom=False
         self.region_catalog=None
         self.presets_busy=False
         self.screen = 'inbox'
@@ -83,6 +84,8 @@ class UI:
         self.channel_ui = ChannelUI(self)
         from .protocol_ui import ProtocolUI
         self.protocol_ui = ProtocolUI(self)
+        from .custom_profile_ui import CustomProfileUI
+        self.custom_profile_ui = CustomProfileUI(self)
         from .web import WebControl
         self.web = WebControl(self)
         from .web_ui import WebUI
@@ -176,11 +179,11 @@ class UI:
             self.update_stage,self.update_done,self.update_total,
             int(time.monotonic()-self.update_started) if self.update_state=='busy' and self.update_started else None,
             self.launch_state, self.launch_error,
-            repr(self.experimental_entry),self.experimental_choice,
+            repr(self.experimental_entry),self.experimental_choice,self.experimental_custom,
             tuple(self.startup_release) if self.startup_release else None, self.startup_update_choice,
             self.repeater_state, self.repeater_choice, len(self.repeater_password),
             repr(self.repeater_stats), self.repeater_clock, self.repeater_error, self.repeater_settings.render_key(),
-            self.leave_target['id'] if self.leave_target else None,self.leave_choice,self.identity_ui.render_key(),self.channel_ui.render_key(),self.protocol_ui.render_key(),self.web_ui.render_key(),self.backup_ui.render_key(),self.map_ui.render_key(),self.join_ui.render_key(),
+            self.leave_target['id'] if self.leave_target else None,self.leave_choice,self.identity_ui.render_key(),self.channel_ui.render_key(),self.protocol_ui.render_key(),self.custom_profile_ui.render_key(),self.web_ui.render_key(),self.backup_ui.render_key(),self.map_ui.render_key(),self.join_ui.render_key(),
             self.backend.state if self.backend else '',
             self.backend.error if self.backend else '')
 
@@ -313,6 +316,7 @@ class UI:
             return (self.join_ui.type,self.join_ui.field) in ((0,1),(1,1),(1,2))
         if self.screen=='channel_options':return self.channel_ui.state=='scope'
         if self.screen=='protocol':return self.protocol_ui.state=='scope'
+        if self.screen=='custom_profile':return self.custom_profile_ui.state=='edit'
         if self.screen=='web':return self.web_ui.state=='port'
         if self.screen=='identity':return self.identity_ui.state in ('input','file')
         if self.screen=='backup':return self.backup_ui.state in ('password','repeat','path')
@@ -377,11 +381,15 @@ class UI:
         if self.experimental_entry is not None:
             if key in ('tab','up','down','left','right'):self.experimental_choice=1-self.experimental_choice
             elif key=='escape' or key=='enter' and self.experimental_choice==0:
-                self.experimental_entry=None
+                self.experimental_entry=None;self.experimental_custom=False
             elif key=='enter':
-                try:self.save_region(self.experimental_entry,experimental=True)
+                try:
+                    if self.experimental_custom:
+                        from .custom_profiles import save
+                        self.custom_profile_ui.saved(save(self.store,self.experimental_entry,allow_experimental=True))
+                    else:self.save_region(self.experimental_entry,experimental=True)
                 except ValueError as exc:self.notice(str(exc))
-                self.experimental_entry=None
+                self.experimental_entry=None;self.experimental_custom=False
             return
         if self.screen=='low_power':
             await self.low_power_ui.key(key);return
@@ -425,6 +433,9 @@ class UI:
             return
         if self.screen=='protocol':
             await self.protocol_ui.key(key)
+            return
+        if self.screen=='custom_profile':
+            await self.custom_profile_ui.key(key)
             return
         if self.screen=='web':
             await self.web_ui.key(key)
@@ -518,6 +529,12 @@ class UI:
                     self.region_catalog=None
             elif key=='tab':
                 self.region_catalog=None;self.switch_tab(0)
+            elif key.lower() in ('n','e'):
+                from .custom_profiles import is_custom
+                entry=self.region_choices()[regions[self.selected]]
+                if key.lower()=='e' and not is_custom(entry['id']):
+                    self.notice('Only custom profiles can be edited · N copies this one')
+                else:self.custom_profile_ui.open(entry,edit=key.lower()=='e')
             elif key=='r':
                 import asyncio
                 from .preset_catalog import refresh
@@ -730,6 +747,7 @@ class UI:
         if self.screen in ('map','map_position','map_details','gps_sharing'):return self.map_ui.draw()
         if self.screen=='backup':return self.backup_ui.draw()
         if self.screen=='protocol':return self.protocol_ui.draw()
+        if self.screen=='custom_profile':return self.custom_profile_ui.draw()
         if self.screen=='web':return self.web_ui.draw()
         if self.screen=='channel_options':return self.channel_ui.draw()
         if self.screen=='identity':return self.identity_ui.draw()
@@ -846,7 +864,8 @@ class UI:
                 path_size=int(self.store.get('path_bytes_'+region,entry['path_bytes']))
                 y=23+(i-start)*32
                 d.rounded_rectangle((5,y,314,y+30),4,fill=SELECT if i==self.selected else PANEL)
-                label=entry['title']+(' · experimental' if region=='JP' else '')
+                from .custom_profiles import is_custom
+                label=entry['title']+(' · experimental' if region=='JP' else ' · custom' if is_custom(region) else '')
                 if region=='SCO':
                     from .regions import protocol_config
                     scope,size=protocol_config(self.store,region)
@@ -856,7 +875,8 @@ class UI:
                 detail=(f"{cfg['frequency']/1e6:.3f} MHz SF{cfg['spreading_factor']} BW{cfg['bandwidth']/1000:g} CR4/{cfg['coding_rate']} {path_size}B" if supported(entry) or experimental(entry) else f"{cfg['frequency']/1e6:g} MHz · outside CAP band")
                 if experimental(entry):detail+=' · experimental'
                 text(12,y+18,detail,MUTED,9,width=292)
-            hint='↑↓ select   Enter save   R refresh   Esc back'
+            from .custom_profiles import is_custom
+            hint='Enter save  N new  '+('E edit  ' if regions and is_custom(regions[self.selected]) else '')+'R refresh  Esc back'
         elif self.screen == 'update':
             from . import __version__
             text(10,29,'App update',size=14,bold=True)

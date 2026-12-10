@@ -2,6 +2,7 @@
 from .preset_catalog import catalog,selected_profile,select_profile,supported,experimental
 from .regions import protocol_config,normalize_scope,DEFAULT_SCOPES
 from .store import radio_config
+from . import custom_profiles
 from . import __version__
 
 CHOICES={'auto_dim':('30','60','300','0'),'battery_display':('icon','percent'),
@@ -19,8 +20,9 @@ class WebSettings:
         return {'version':__version__,'name':s.get('name',self.ui.local_name()),'region':region,
             'scope':scope,'path_bytes':size,'coding_rate':radio_config(s)['coding_rate'],
             'radio':radio_config(s),'options':[{  'id':p['id'],'title':p['title'],'radio':p['radio'],
-                'path_bytes':int(s.get('path_bytes_'+p['id'],p['path_bytes'])),'scope':s.get('scope_'+p['id'],DEFAULT_SCOPES.get(p['id'],'')),
-                'available':supported(p) or experimental(p),'experimental':experimental(p) or p['id']=='JP'}
+                **dict(zip(('coding_rate','path_bytes'),custom_profiles.effective(s,p))),'scope':s.get('scope_'+p['id'],DEFAULT_SCOPES.get(p['id'],'')),
+                'available':supported(p) or experimental(p),'experimental':experimental(p) or p['id']=='JP',
+                'custom':custom_profiles.is_custom(p['id'])}
                 for p in {**catalog(s),region:selected_profile(s,region)}.values()],
             **{k:s.get(k,{'auto_dim':'30','battery_display':'icon'}.get(k,'off' if k=='gps_broadcast' else 'on')) for k in CHOICES},
             'restart_required':pending,'restarting':self.restarting,'result':self.result}
@@ -60,6 +62,26 @@ class WebSettings:
         if idle and 'auto_dim' in values:await idle.set_timeout(int(values['auto_dim']))
         self.ui.backend.update_location_policy() if callable(getattr(self.ui.backend,'update_location_policy',None)) else None
         self.result='Saved';return self.snapshot()
+    def busy(self):
+        if self.restarting or self.ui.backend.send_lock.locked():raise ValueError('Radio busy · try again shortly')
+    def save_custom(self,body):
+        """Create or edit a custom profile. Saving never selects or retunes it."""
+        s=self.ui.store;profile=body.get('profile')
+        fields={'title','frequency','bandwidth','spreading_factor','coding_rate','path_bytes'}
+        if not isinstance(profile,dict) or not fields<=set(profile) or set(profile)-fields-{'id'}:raise ValueError('Unknown or missing profile field')
+        key=profile.get('id')
+        if key is not None and (not custom_profiles.is_custom(key) or key not in custom_profiles.rows(s)):raise ValueError('Custom profile not found')
+        if not isinstance(profile['frequency'],(str,int,float)) or isinstance(profile['frequency'],bool):raise ValueError('Enter the frequency in MHz, for example 909.875')
+        self.busy()
+        entry=custom_profiles.build(profile['title'],profile['frequency'],profile['bandwidth'],profile['spreading_factor'],
+            profile['coding_rate'],profile['path_bytes'],key=key)
+        custom_profiles.save(s,entry,allow_experimental=body.get('confirm_experimental') is True)
+        self.result='Custom profile saved';return dict(self.snapshot(),saved=entry['id'])
+    def delete_custom(self,body):
+        key=body.get('id')
+        if not isinstance(key,str):raise ValueError('Custom profile not found')
+        self.busy();custom_profiles.delete(self.ui.store,key)
+        self.result='Custom profile deleted';return self.snapshot()
     def restart(self,body):
         if body.get('confirm') is not True:raise ValueError('Confirm restarting the radio')
         b=self.ui.backend
