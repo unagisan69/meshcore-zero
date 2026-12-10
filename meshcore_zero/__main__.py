@@ -151,9 +151,9 @@ async def run(args):
         ui.updater.cleanup()
         if not ui.restart_requested and not ui.pending_restore:
             try:await ui.background.start()
-            except Exception:
-                store.set('background_error','Last receiver start failed; check user service logs')
-                logging.getLogger(__name__).error('Background reception unavailable; check user service logs')
+            except Exception as exc:
+                store.set('background_error',str(exc))
+                logging.getLogger(__name__).error('Background reception unavailable: %s',exc)
         store.db.close()
     if ui.restart_requested:
         command=['meshcore-zero']

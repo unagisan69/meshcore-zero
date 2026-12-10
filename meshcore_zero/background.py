@@ -23,6 +23,8 @@ class BackgroundControl:
         if not self.allowed:return
         code,text=await command('/usr/bin/systemctl','--user','show',UNIT,'--property=LoadState,ActiveState,MainPID')
         fields=dict(line.split('=',1) for line in text.splitlines() if '=' in line)
+        if fields.get('ActiveState')=='failed' and self.enabled:
+            self.store.set('background_error','Receiver failed; check user service logs')
         if fields.get('LoadState')=='not-found' and fields.get('ActiveState','inactive') in ('inactive','failed') and fields.get('MainPID','0')=='0':return
         if code and not fields and not self.enabled:return
         if fields.get('LoadState')=='masked' and fields.get('ActiveState') in ('inactive','failed') and fields.get('MainPID')=='0':return
@@ -35,16 +37,16 @@ class BackgroundControl:
             raise ServiceError('Background receiver still owns the radio')
     async def prepare(self):
         if not self.allowed:raise ServiceError('Background reception requires the installed app data directory')
-        code,_=await command('/usr/bin/systemctl','--user','link',str(UNIT_FILE))
+        code,_=await command('/usr/bin/systemctl','--user','link',str(UNIT_FILE),timeout=20)
         if code:raise ServiceError('Cannot register background receiver user unit')
-        code,_=await command('/usr/bin/systemctl','--user','daemon-reload')
+        code,_=await command('/usr/bin/systemctl','--user','daemon-reload',timeout=20)
         if code:raise ServiceError('User service manager is unavailable')
-        code,text=await command('/usr/bin/systemctl','--user','show',UNIT,'--property=LoadState')
+        code,text=await command('/usr/bin/systemctl','--user','show',UNIT,'--property=LoadState',timeout=10)
         if code or 'LoadState=loaded' not in text:raise ServiceError('Background receiver unit is unavailable')
     async def start(self):
         if not self.allowed or not self.enabled:return
         await self.prepare()  # Register/refresh the private unit after package upgrades.
-        code,_=await command('/usr/bin/systemctl','--user','start',UNIT,timeout=30)
+        code,_=await command('/usr/bin/systemctl','--user','--no-block','start',UNIT,timeout=10)
         if code:raise ServiceError('Background receiver failed; check user service logs')
         self.store.set('background_error','')
     async def set_enabled(self,enabled):

@@ -87,10 +87,17 @@ class BackgroundTests(unittest.IsolatedAsyncioTestCase):
         with patch('meshcore_zero.background.command',new=AsyncMock(side_effect=replies)) as command:
             await self.control.start()
             self.assertEqual(command.call_args_list[0].args,('/usr/bin/systemctl','--user','link',str(UNIT_FILE)))
-            self.assertEqual(command.call_args_list[-1].args,('/usr/bin/systemctl','--user','start',UNIT))
+            self.assertEqual(command.call_args_list[-1].args,('/usr/bin/systemctl','--user','--no-block','start',UNIT))
 
     async def test_removed_unit_with_live_process_is_stopped_before_handoff(self):
         replies=[(0,'LoadState=not-found\nActiveState=active\nMainPID=123\n'),(0,''),(0,'ActiveState=inactive\nMainPID=0\n')]
         with patch('meshcore_zero.background.command',new=AsyncMock(side_effect=replies)) as command:
             await self.control.stop()
             self.assertEqual(command.call_args_list[1].args[2:4],('stop',UNIT))
+
+    async def test_failed_worker_is_reported_on_foreground_handoff(self):
+        self.store.set('background_receiver','on')
+        replies=[(0,'LoadState=loaded\nActiveState=failed\nMainPID=0\n'),(0,''),(0,'ActiveState=inactive\nMainPID=0\n')]
+        with patch('meshcore_zero.background.command',new=AsyncMock(side_effect=replies)):
+            await self.control.stop()
+        self.assertIn('Receiver failed',self.store.get('background_error'))
