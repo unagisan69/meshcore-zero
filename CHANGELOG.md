@@ -2,6 +2,7 @@
 
 ## 1.0.6 — 2026-12-10
 
+- Publish the stable GitHub release and Cardputer app-store update (submission #1490); verify both live registries list 1.0.6 with the tested package checksum.
 - Add the Sacramento-Foothills preset from @Kayyluhh’s PR #15: 909.875 MHz, BW62.5, SF9, CR4/5, 20 dBm, unscoped and 1-byte paths. Document regional sources and preserve existing regional overrides. The custom-profile editor portion remains under review.
 - Pass 268 local and ARM tests. Verify the packaged preset row through APPLaunch with physical LCD transfers, without selecting it or changing the active radio profile.
 
