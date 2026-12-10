@@ -121,6 +121,8 @@ hashtag channels use **#**, private channels use a lock, and DMs use **@**.
 | **S** on a successful repeater status page | Open repeater settings |
 | **Esc** | Short press: go back. Hold for **3 seconds** to exit to the launcher; release early to cancel the countdown |
 
+**Exiting the app:** press and hold **Esc for 3 seconds**. A countdown and progress bar show how long to keep holding. **Release Esc early to cancel exiting**; the short press goes back instead. Tapping Esc in Chats keeps the app open. An active app update remains protected from interruption.
+
 The device’s top row uses the same chat, plus, people, map and gear icons as the web toolbar, with the active page highlighted. Desktop web buttons show icons alongside their labels; mobile keeps the full-width icons-only toolbar.
 
 Letters type normally in focused text fields. **Settings → Display & sound → Auto-dim** offers **30s** (default), **60s**, **300s**, or **Never**,
