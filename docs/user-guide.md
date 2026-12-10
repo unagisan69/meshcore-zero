@@ -351,7 +351,14 @@ experimental presets retain their warnings and CAP restrictions. **New custom
 profile** creates a profile starting from the selected region preset. When a
 custom profile is selected in the list, **Edit custom profile** and **Delete
 custom profile** appear. Choose the profile as the Region preset and save to use
-it. Identity keys,
+it.
+
+**Announce this node** sends one flood advert, the same as the device’s Settings →
+Radio & GPS → Announce this node, so nearby nodes and repeaters can find you. It
+uses the saved node name: save a new name first. When GPS broadcasting is on, the
+page asks before sending, because the announcement can include your location.
+It is unavailable while the radio is starting, applying settings or busy, and
+the regional airtime budget still applies. Identity keys,
 encrypted backup/restore, app updates, network access and low power mode remain
 in the Cardputer’s Settings menu.
 

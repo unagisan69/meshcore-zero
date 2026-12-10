@@ -4,12 +4,14 @@ from .regions import protocol_config,normalize_scope,DEFAULT_SCOPES
 from .store import radio_config
 from . import custom_profiles
 from . import __version__
+import logging
+log=logging.getLogger(__name__)
 
 CHOICES={'auto_dim':('30','60','300','0'),'battery_display':('icon','percent'),
          'message_sound':('on','off'),'wake_current_channel':('on','off'),'gps_broadcast':('on','off')}
 
 class WebSettings:
-    def __init__(self,ui):self.ui=ui;self.restarting=False;self.result=''
+    def __init__(self,ui):self.ui=ui;self.restarting=False;self.announcing=False;self.result=''
     def snapshot(self):
         s=self.ui.store;region=s.get('region','US');scope,size=protocol_config(s)
         backend=self.ui.backend;engine=backend.engine
@@ -82,6 +84,20 @@ class WebSettings:
         if not isinstance(key,str):raise ValueError('Custom profile not found')
         self.busy();custom_profiles.delete(self.ui.store,key)
         self.result='Custom profile deleted';return self.snapshot()
+    async def announce(self,body):
+        """Send one flood advert, exactly as Settings → Announce this node does on the device."""
+        b=self.ui.backend
+        if not b.engine or not getattr(b.engine,'is_running',False):raise ValueError('Radio not ready · finish startup checks on the device')
+        if self.restarting or self.announcing or b.send_lock.locked():raise ValueError('Radio busy · try again shortly')
+        self.announcing=True
+        try:sent=await b.announce()
+        except ValueError:raise  # Offline or over the regional airtime budget: already user-facing.
+        except Exception:
+            log.exception('Web announcement')
+            raise ValueError('Announcement failed · check the device') from None
+        finally:self.announcing=False
+        if not sent:raise ValueError('Announcement failed')
+        self.result='Announcement sent';return {'sent':True}
     def restart(self,body):
         if body.get('confirm') is not True:raise ValueError('Confirm restarting the radio')
         b=self.ui.backend

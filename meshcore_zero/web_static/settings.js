@@ -90,6 +90,16 @@ async function loadSettings(force=false){
  const gps=settingControl(form,'gps_broadcast','GPS broadcasting',[['off','Off · local only'],['on','On · share location']],data.gps_broadcast);
  function radioDetail(){const p=data.options.find(p=>p.id===region.value),r=p.radio;detail.textContent=`${(r.frequency/1e6).toFixed(3)} MHz · SF${r.spreading_factor} · BW${r.bandwidth/1000} kHz · ${r.tx_power} dBm`+(p.experimental?' · experimental':'');}
  radioDetail();customButtons();region.onchange=()=>{settingsDirty=true;customButtons();const p=data.options.find(p=>p.id===region.value);coding.value=String(p.coding_rate);scope.value=p.scope||'';path.value=String(p.path_bytes||1);radioDetail();};
+ const announceBar=element('div','bar'),announce=element('button','plain','Announce this node');announce.type='button';
+ announceBar.append(announce,element('small','','Sends a flood advert so nearby nodes and repeaters can find this node.'));form.append(announceBar);
+ announce.onclick=async()=>{
+  const note=$('settings-state');
+  if(name.value.trim()!==data.name){note.textContent='Save your new node name first';return;}
+  if(data.gps_broadcast==='on'&&!confirm('GPS broadcasting is on, so this announcement can include this device’s precise location. Send it?'))return;
+  announce.disabled=true;note.textContent='Announcing…';
+  try{await api('/api/settings/announce',{});note.textContent='Announcement sent';}
+  catch(error){note.textContent=error.message;}finally{announce.disabled=false;}
+ };
  form.append(element('h3','','Display & sound'));
  settingControl(form,'auto_dim','Auto-dim',[['30','30 seconds'],['60','60 seconds'],['300','5 minutes'],['0','Never']],data.auto_dim);
  settingControl(form,'wake_current_channel','Wake on message',[['on','On · 10 seconds'],['off','Off']],data.wake_current_channel);

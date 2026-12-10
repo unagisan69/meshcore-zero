@@ -2,13 +2,18 @@
 
 ## Unreleased
 
+- Review and integrate PRs #15 and #16 together; pass all 286 combined regressions, including web draft preservation and effective override copying.
+
 - Add custom radio profiles. In the Region picker, **N** creates a profile from the highlighted preset and **E** edits or deletes one. The web Settings page has matching New/Edit/Delete custom profile controls. Custom profiles appear first, are stored locally in their own namespace, and survive preset refreshes and app updates. Encrypted backups include them.
 - Apply the same band rules to custom profiles as to presets: 868–923 MHz works normally, up to 928 MHz needs the Cancel-first experimental confirmation, and other bands are refused. TX power follows the conservative band defaults. Saving never selects or retunes the radio, and the profile in use cannot be deleted.
 - New profiles on both the device and the web start from the source preset's effective coding rate and path size, including saved overrides.
 - Saving, cancelling or deleting a custom profile on the web Settings page keeps unsaved changes elsewhere on the form.
 - Fill the web coding-rate control from the selected preset’s saved override rather than its base value.
 - Add regression tests for custom-profile validation, refresh survival, editing, deletion, backup/restore, the device editor, override copying, the web API and web draft preservation (282 tests in total).
-- Field-test custom profiles on a Cardputer Zero on the Sacramento-Foothills mesh. A profile created on the device from the Foothills preset was selected and started the radio (the status shows its name). It received mesh packets indoors with 0% damaged, a median 1.2 dB above noise, at −103 dBm, and reached a node in Visalia over 9 hops.
+- Contributor reports field-testing custom profiles on a Cardputer Zero on the Sacramento-Foothills mesh. A profile created on the device from the Foothills preset was selected and started the radio (the status shows its name). It received mesh packets indoors with 0% damaged, a median 1.2 dB above noise, at −103 dBm, and reached a node in Visalia over 9 hops.
+- Add **Announce this node** to the web client’s Settings page, using the same flood-advert path as the device’s Radio & GPS action. Ask before announcing while GPS broadcasting is on, and require an unsaved node name to be saved first.
+- Refuse web announcements until the radio has finished startup checks, while radio settings are being applied, while another transmission or announcement is in progress, and when the regional airtime budget is exhausted. Report other failures without exposing device details.
+- Add web API regression tests for success, readiness, busy and concurrent requests, and failure reporting (275 tests in total).
 
 ## 1.0.7 — 2026-12-10
 
