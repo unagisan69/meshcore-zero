@@ -75,6 +75,7 @@ def validate(data):
             if any(isinstance(v,str) and len(v)>1024*1024 for v in row.values()):fail()
     settings={r['key']:r['value'] for r in data['settings']}
     if len(settings)!=len(data['settings']) or any(not isinstance(k,str) or not isinstance(v,str) for k,v in settings.items()):fail()
+    if settings.get('background_receiver','off') not in ('on','off'):fail()
     if settings.get('wake_current_channel','on') not in ('on','off'):fail()
     if settings.get('auto_dim','30') not in ('30','60','300','0'):fail()
     if settings.get('battery_display','icon') not in ('icon','percent'):fail()
@@ -224,7 +225,7 @@ def apply_restore(store,data,password):
         store.db.execute("INSERT OR REPLACE INTO settings VALUES('channels_initialized','1')")
         store.db.execute("UPDATE messages SET status='interrupted' WHERE status='sending'")
         # Network access is only ever turned on from the device, and old pairings do not carry over.
-        store.db.execute("DELETE FROM settings WHERE key IN ('web_enabled','web_access')")
+        store.db.execute("DELETE FROM settings WHERE key IN ('web_enabled','web_access','background_receiver')")
         store.db.execute('CREATE TABLE IF NOT EXISTS web_sessions(hash TEXT PRIMARY KEY, created REAL NOT NULL)')
         store.db.execute('DELETE FROM web_sessions')
     return recovery

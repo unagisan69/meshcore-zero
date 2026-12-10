@@ -2,7 +2,7 @@
 from PIL import Image,ImageDraw
 
 ROOT=(('donate','Donate'),('display','Display & sound'),('radio','Radio & GPS'),
-      ('identity_group','Identity & backups'),('web','Web interface'),('update','Update app'))
+      ('identity_group','Identity & backups'),('web','Web interface'),('background','Background receiver'),('update','Update app'))
 GROUPS={
  'display':(('auto_dim','Auto-dim'),('wake','Wake on message'),('battery','Battery display'),('sound','Message sound'),('low_power','Low power mode')),
  'radio':(('region','Region'),('coding','Coding rate'),('protocol','Scope / path hash'),('gps','GPS broadcasting'),('announce','Announce this node')),
@@ -19,6 +19,7 @@ class SettingsUI:
     def render_key(self):return self.group
     def label(self,key,label):
         u=self.ui
+        if key=='background':return label+': '+('On' if u.background.enabled else 'Off')+(' · start failed' if u.store.get('background_error') else '')
         if key=='low_power':return label+': '+('On' if u.low_power_ui.control.active else 'Off')
         if key=='auto_dim':
             from .screen_idle import auto_dim,dim_label

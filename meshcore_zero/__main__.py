@@ -17,6 +17,7 @@ async def run(args):
     directory = args.data or str(Path(os.getenv('XDG_DATA_HOME', str(Path.home()/'.local/share'))) / 'meshcore-zero')
     store=Store(directory)
     ui=UI(store)
+    ui.background.allowed=ui.background.allowed and not bool(args.data)
     if args.demo:
         store.join('#meshcore')
         store.dm('a'*64,'Mom')
@@ -57,7 +58,13 @@ async def run(args):
         ui.launch_state='checking'
         fb.write(ui.render())  # Show preflight before touching the radio.
         from .radio_conflict import start_radio
-        startup=asyncio.create_task(start_radio(ui,backend))
+        async def foreground_radio():
+            try:await ui.background.stop()
+            except Exception as exc:
+                ui.launch_state='error';ui.launch_error=str(exc)
+                backend.error=str(exc);backend.state='Radio not started';return
+            await start_radio(ui,backend)
+        startup=asyncio.create_task(foreground_radio())
         from .startup_update import check_at_startup
         update_task=asyncio.create_task(check_at_startup(ui))
         ui.tasks.add(update_task)
@@ -82,6 +89,7 @@ async def run(args):
         ui.tasks.add(gps_task)
         gps_task.add_done_callback(ui.tasks.discard)
         await ui.web.apply()
+        if store.get('background_error'):ui.notice('Background receiver failed · check service logs')
         previous=None
         started=loop.time()
         power_checked=started
@@ -140,8 +148,13 @@ async def run(args):
             loop.remove_reader(keyboard.fd)
             keyboard.close()
         if fb: fb.close()
-        store.db.close()
         ui.updater.cleanup()
+        if not ui.restart_requested and not ui.pending_restore:
+            try:await ui.background.start()
+            except Exception:
+                store.set('background_error','Last receiver start failed; check user service logs')
+                logging.getLogger(__name__).error('Background reception unavailable; check user service logs')
+        store.db.close()
     if ui.restart_requested:
         command=['meshcore-zero']
         if args.data:command+=['--data',args.data]
@@ -150,13 +163,27 @@ async def run(args):
 
 def main():
     parser=argparse.ArgumentParser(description='MeshCore for Cardputer Zero')
+    parser.add_argument('--stop-background',action='store_true',help='Disable background reception and stop the user service')
+    parser.add_argument('--background-receiver',action='store_true',help='Run the optional user-service receiver without a display')
     parser.add_argument('--data',help='Override local data directory')
     parser.add_argument('--screenshot',help='Render the inbox to a PNG and exit without hardware')
     parser.add_argument('--demo',action='store_true',help='Insert preview data; use a disposable --data directory')
     parser.add_argument('--duration',type=float,help='Exit after this many seconds (device smoke test)')
     args=parser.parse_args()
     logging.basicConfig(level=logging.INFO,format='%(asctime)s %(levelname)s %(name)s: %(message)s')
-    asyncio.run(run(args))
+    if args.stop_background:
+        from .background import BackgroundControl,data_directory
+        async def stop_background():
+            store=Store(args.data or data_directory(),recover_pending=False)
+            try:
+                control=BackgroundControl(store);control.allowed=control.allowed and not bool(args.data)
+                await control.set_enabled(False)
+            finally:store.db.close()
+        asyncio.run(stop_background())
+    elif args.background_receiver:
+        from .background import receiver
+        asyncio.run(receiver(args.data))
+    else:asyncio.run(run(args))
 
 
 if __name__=='__main__': main()

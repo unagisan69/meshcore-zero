@@ -28,6 +28,7 @@ class BackupTests(unittest.TestCase):
         self.ui.repeater_passwords.save('ab'*32,'private repeater password')
 
     def test_encrypted_roundtrip_restores_identity_scopes_history_credentials_and_recovery(self):
+        self.store.set('background_receiver','on')
         path=backup.export(self.tmp.name,PASSWORD)
         self.assertEqual(path.stat().st_mode&0o777,0o600)
         self.assertNotIn(SEED.hex().encode(),path.read_bytes());self.assertNotIn(b'Private saved message',path.read_bytes())
@@ -36,6 +37,7 @@ class BackupTests(unittest.TestCase):
         self.store.set('identity',bytes(range(32,64)).hex());self.store.set('region','US');self.store.leave('#testing')
         self.ui.repeater_passwords.forget('ab'*32)
         recovery=backup.apply_restore(self.store,data,PASSWORD)
+        self.assertEqual(self.store.get('background_receiver','off'),'off')
         self.assertEqual(self.store.get('identity'),SEED.hex());self.assertEqual(self.store.get('region'),'SCO')
         self.assertTrue(self.store.is_muted('#testing'));self.assertEqual(self.store.history('#testing')[0]['text'],'Private saved message')
         self.assertEqual(self.store.db.execute("SELECT scope FROM chats WHERE id='#testing'").fetchone()[0],'ioi')
@@ -48,6 +50,7 @@ class BackupTests(unittest.TestCase):
             s=Store(target);u=UI(s)
             try:
                 backup.apply_restore(s,data,PASSWORD)
+                self.assertEqual(s.get('background_receiver','off'),'off')
                 self.assertEqual(u.repeater_passwords.get('ab'*32),'private repeater password')
             finally:s.db.close()
 

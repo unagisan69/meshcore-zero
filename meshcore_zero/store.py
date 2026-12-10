@@ -24,7 +24,7 @@ def radio_config(store, region=None):
 
 
 class Store:
-    def __init__(self, directory):
+    def __init__(self, directory, recover_pending=True):
         directory = Path(directory)
         self.directory = directory
         directory.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -49,7 +49,7 @@ class Store:
         self.db.execute('CREATE INDEX IF NOT EXISTS outgoing_hash ON messages(tx_hash)')
         self.db.execute('CREATE INDEX IF NOT EXISTS received_hash ON messages(lower(token))')
         # Pending messages are never silently retransmitted after a crash.
-        self.db.execute("UPDATE messages SET status='interrupted' WHERE status='sending'")
+        if recover_pending:self.db.execute("UPDATE messages SET status='interrupted' WHERE status='sending'")
         if self.get('channels_initialized') is None:
             self.db.execute("INSERT OR IGNORE INTO chats(id,name,kind,secret) VALUES('public','Public','channel',?)", (PUBLIC_KEY,))
             self.db.execute("INSERT INTO settings VALUES('channels_initialized','1')")

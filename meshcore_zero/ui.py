@@ -49,6 +49,9 @@ class UI:
         from .exit_hold import ExitHold
         self.exit_hold=ExitHold()
         self.screen_idle=None
+        from .background import BackgroundControl,BackgroundUI
+        self.background=BackgroundControl(store)
+        self.background_ui=BackgroundUI(self)
         from .settings_ui import SettingsUI
         self.settings_ui=SettingsUI(self)
         self.tasks = set()
@@ -167,7 +170,7 @@ class UI:
         """Visible model revision; idle input polling must not repaint the UI."""
         return (self.exit_hold.revision(), self.store.db.total_changes, self.screen, self.menu, self.selected,
             self.chat['id'] if self.chat else None, self.draft if include_draft else None, self.scroll,
-            self.low_power_ui.revision(),self.node_query,self.node_searching,self.message_actions.render_key(),self.settings_ui.render_key(),
+            self.background_ui.revision(),self.background.enabled,self.low_power_ui.revision(),self.node_query,self.node_searching,self.message_actions.render_key(),self.settings_ui.render_key(),
             self.toast if time.monotonic() < self.toast_until else '',
             self.update_state, self.update_message, len(self.password), self.battery,
             self.update_stage,self.update_done,self.update_total,
@@ -350,6 +353,7 @@ class UI:
 
     async def key(self, key):
         key=self.navigation_key(key)
+        if self.screen=='background':return await self.background_ui.key(key)
         if self.launch_state:
             if self.launch_state=='conflict' and key=='escape':
                 self.notice('Hold Esc for 3 seconds to exit')
@@ -586,7 +590,9 @@ class UI:
                 self.draft += key
 
     async def activate_setting(self, action):
-        if action == 'region':
+        if action == 'background':
+            self.background_ui.open()
+        elif action == 'region':
             self.screen='regions'
             self.region_catalog=None
             keys=list(self.region_choices());current=self.store.get('region','US')
@@ -708,6 +714,7 @@ class UI:
         return img
 
     def render_page(self):
+        if self.screen=='background':return self.background_ui.draw()
         if self.launch_state:
             return self.draw_launch_notice()
         if self.startup_release:

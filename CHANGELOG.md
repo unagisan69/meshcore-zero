@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.4 — 2026-12-10
+
+- Add an optional non-root background receiver, Off by default, with an explicit LoRa-conflict warning before enabling. Keep receiving into existing channel/DM history while the foreground app is closed; stop the service before foreground radio startup. Brief radio pauses occur during handoff.
+- Keep the background receiver free of screen/keyboard ownership, web listeners, chimes, GPS broadcasting and extra startup adverts. Add Settings and CLI controls; restore backups with background reception Off.
+- Pass 264 local regressions and ARM service/backup checks. Verify packaged APPLaunch startup, the warning, user-service radio ownership, operation alongside system Settings, clean foreground handoff and CLI disabling. Test message/unread persistence with isolated fixtures; retain device identity and original history.
+
 ## 1.0.3 — 2026-12-09
 
 - Clarify the README exit instructions: hold Esc for three seconds, release early to cancel exiting, and use a short press to go back (documentation updated 2026-12-10).

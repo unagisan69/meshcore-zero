@@ -50,6 +50,16 @@ Type=Application
     icon=stage/'usr/share/APPLaunch/share/images/meshcore-zero.png'
     icon.parent.mkdir(parents=True,exist_ok=True)
     shutil.copy2(ROOT/'packaging/icon.png',icon)
+    write('usr/lib/systemd/user/meshcore-zero-receiver.service','''[Unit]
+Description=MeshCore Zero optional background receiver
+
+[Service]
+Type=notify
+ExecStart=/usr/share/APPLaunch/bin/meshcore-zero --background-receiver --data "%h/.local/share/meshcore-zero"
+TimeoutStartSec=25
+TimeoutStopSec=15
+Restart=no
+''')
     write('DEBIAN/control',f'''Package: meshcore-zero
 Version: {config['version']}
 Architecture: arm64

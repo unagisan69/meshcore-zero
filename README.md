@@ -137,6 +137,10 @@ messages do not shorten the timeout while you are actively using the screen.
 Other conversations, duplicate packets, and your own echoed messages leave it
 asleep. Turn this setting **Off** to keep the display dark until a keypress.
 
+**Background receiver** is available in **Settings → Background receiver**, and is **Off by default**. Enabling it requires confirmation: **disable it before using another app that uses the LoRa CAP**. When MeshCore closes, a non-root user service keeps receiving channels and DMs into the same history, including unread counts. Reopening MeshCore stops that receiver before the foreground app starts its radio. There is a brief reception pause during each handoff; radio delivery cannot be guaranteed.
+
+The receiver does not use the screen, keyboard, web client, GPS broadcasting or message chimes. It starts on a normal app exit, not a forced kill, and does not start on boot: open MeshCore and close it to start the enabled receiver. Disable it in Settings before leaving MeshCore to use another LoRa app, or run `/usr/share/APPLaunch/bin/meshcore-zero --stop-background` over SSH. To check it, use `systemctl --user status meshcore-zero-receiver.service`. Backup restore leaves background reception Off until explicitly enabled again.
+
 **Low power mode** is available in **Settings → Display & sound**. After a
 confirmation warning, it disables Wi-Fi and pauses the web client while keeping
 LoRa reception active. It also enables autosuspend for the internal USB Ethernet chip when present,
