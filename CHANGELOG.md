@@ -2,7 +2,7 @@
 
 ## 1.0.10 — 2026-12-21
 
-- Prepare GitHub v1.0.10, Linux/uConsole preview 4 and the Cardputer app-store update. Refresh public download links and store feature descriptions.
+- Publish GitHub v1.0.10, Linux/uConsole preview 4 and the Cardputer app-store update (submission #1841). Verify both live store registries list 1.0.10 with the tested package checksum, and verify the in-app updater finds the new GitHub release. Refresh public download links and store feature descriptions.
 
 - Fix downloading after panning: use the visible viewport centre instead of the old GPS/manual/map origin. Automatically centre and zoom to a newly saved area in both interfaces, and ignore out-of-order web map responses.
 
