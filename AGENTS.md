@@ -15,3 +15,8 @@
 - The test device's `/tmp` is RAM-backed. Put on-device build trees and package
   download/staging files on persistent storage (for example `~/.cache` and the
   installer's private `/var/cache/meshcore-zero`), rather than filling `/tmp`.
+
+- For the Linux/uConsole port, use the user's designated Linux test target.
+  Verify the installed desktop menu entry, real desktop rendering and the web
+  interface; APPLaunch and the Cardputer-specific LCD requirements apply only
+  to the Cardputer build. Keep Linux port work on its own development branch.

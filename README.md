@@ -1,30 +1,40 @@
 <p align="center">
+
   <img src="packaging/icon.png" alt="MeshCore Zero app icon" width="96">
 </p>
 
-<h1 align="center">MeshCore for Cardputer Zero</h1>
+<h1 align="center">MeshCore Zero · Cardputer &amp; Linux</h1>
 
 <p align="center">
-  Standalone LoRa messaging. Your keyboard, your radio, your mesh.
+  Standalone LoRa messaging for Cardputer Zero and Linux/uConsole.
 </p>
 
 <p align="center">
-  <a href="https://cardputer.cc/#/apps/MCZR">Get the app · MCZR</a> ·
+  <a href="https://cardputer.cc/#/apps/MCZR">Cardputer app store · MCZR</a> ·
+  <a href="https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.8-preview.2">Linux / uConsole preview</a> ·
   <a href="https://github.com/unagisan69/meshcore-zero/releases">Releases</a> ·
   <a href="docs/user-guide.md">User guide</a> ·
   <a href="https://github.com/unagisan69/meshcore-zero/issues">Get help</a> ·
   <a href="#support-the-project">Donate</a>
 </p>
 
-MeshCore turns an M5Stack Cardputer Zero and SX1262 LoRa CAP into a standalone
-MeshCore client. Send channel messages and DMs without a phone, companion radio,
-or internet connection.
+MeshCore Zero runs directly on a **Cardputer Zero with an SX1262 LoRa CAP**, or a
+**Linux/uConsole with a HackerGadgets AIO v2 board**. Send channel messages and DMs
+without a phone, companion radio, or internet connection.
+
+> **New: Linux / uConsole support.** The first public Linux preview includes a
+> maximized desktop window, direct AIO v2 radio access, and a paired web client
+> you can use from another computer or phone. Targets **ARM64 Debian 13 / Python
+> 3.13**, tested on uConsole CM4. [Download the Linux preview](https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.8-preview.2)
+> or read the [Linux setup guide](docs/linux.md).
 
 **Jump to:** [Screenshots](#screenshots) · [Install](#install) ·
-[Getting started](#getting-started) · [Controls](#controls) ·
+[Linux / uConsole](#linux--uconsole-aio-v2) ·
+[Getting started](#getting-started-cardputer) · [Controls](#controls) ·
 [Features](#features) · [Help](#help) · [Donate](#support-the-project)
 
-> **Version 1.0:** US operation has been tested. Regional presets are included,
+> **Status:** The Cardputer app is available in the app store; Linux/uConsole
+> support is a separate preview release. US operation has been tested. Regional presets are included,
 > but field testing outside the US is still pending. This README follows `main`;
 > see the [release notes](https://github.com/unagisan69/meshcore-zero/releases)
 > for features available in your installed version.
@@ -43,8 +53,8 @@ Current app screens rendered with fictional conversations, nodes, and locations.
 
 ### Web client
 
-Manage conversations, choose emojis, and adjust the Cardputer’s settings from a
-paired desktop or phone browser. Screenshots below use fictional data.
+Manage conversations, choose emojis, and adjust radio settings from a paired
+desktop or phone browser. The Linux app uses the same interface in its desktop window. Screenshots below use fictional data.
 
 | Chat with searchable emoji | Radio and device settings |
 | :---: | :---: |
@@ -94,7 +104,33 @@ sudo apt install "$HOME/.cache/meshcore-zero/meshcore-zero.deb"
 Open **MeshCore** from APPLaunch. Refresh or restart the launcher if its icon
 hasn’t appeared. Updates preserve your identity, channels, and message history.
 
-## Getting started
+### Linux / uConsole AIO v2
+
+Download the [Linux preview package](https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.8-preview.2) on an **ARM64 Debian 13 / Python 3.13**
+uConsole with the **HackerGadgets AIO v2 SX1262**. Install this Linux package
+separately from the Cardputer package:
+
+```sh
+mkdir -p "$HOME/.cache/meshcore-zero-linux"
+curl -fL https://github.com/unagisan69/meshcore-zero/releases/download/linux-v1.0.8-preview.2/meshcore-zero-linux_1.0.8%2Blinux2_arm64.deb \
+  -o "$HOME/.cache/meshcore-zero-linux/meshcore-zero-linux.deb"
+sudo apt install "$HOME/.cache/meshcore-zero-linux/meshcore-zero-linux.deb"
+```
+
+Open **MeshCore Zero Linux** from the applications menu. It opens maximized;
+you can pin the app to your desktop panel. In **Settings → Web interface**, enable
+network access and choose **Pair a browser** to use it from another device.
+
+The preview supports channels, DMs, emojis, replies, repeater tools, map/GPSD,
+regional/custom radio profiles and headless web operation. It uses its own data
+directory and preserves other installed MeshCore clients. **The Cardputer-only
+identity and full-backup screens are not yet included.** Closing the desktop
+window also closes the preview's radio and web listeners; use
+`meshcore-zero-linux --headless` for operation without a window.
+
+[Linux hardware, GPS, web pairing and build instructions →](docs/linux.md)
+
+## Getting started (Cardputer)
 
 1. **Match your local mesh.** Choose **Settings → Radio & GPS → Region**, then restart to apply.
    Your radio settings must match the nodes you want to reach.

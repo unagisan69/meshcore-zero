@@ -21,6 +21,8 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Build ARM64 Debian package
         run: python scripts/package.py
+      - name: Build Linux uConsole preview package
+        run: python scripts/package_linux.py
       - uses: actions/upload-artifact@v4
         with:
           name: meshcore-zero-arm64
