@@ -325,7 +325,7 @@ class UI:
         if self.screen=='low_power':return self.low_power_ui.state=='password'
         if self.screen=='donate':return False
         if self.screen=='nodes':return self.node_searching
-        if self.screen in ('message_actions','message_route'):return False
+        if self.screen in ('message_actions','message_route','node_actions'):return False
         if self.screen=='chat' and self.message_actions.selected is not None:return False
         if self.screen=='repeater':return self.repeater_state=='password'
         if self.screen=='repeater_settings':return self.repeater_settings.state=='edit'

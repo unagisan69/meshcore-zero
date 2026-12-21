@@ -105,6 +105,9 @@ class ShareTests(unittest.IsolatedAsyncioTestCase):
     async def test_native_menu_reset_cancel_and_share_render(self):
         ui=UI(self.store);ui.node_ui.open(self.node)
         self.assertEqual(ui.active_tab(),2);self.assertEqual(ui.render().size,(320,170))
+        await ui.key('x');self.assertEqual(ui.node_ui.selected,1)
+        await ui.key('f');self.assertEqual(ui.node_ui.selected,0)
+        await ui.key('tab');self.assertEqual(ui.screen,'map');ui.node_ui.open(self.node)
         ui.node_ui.selected=3;await ui.key('enter');self.assertEqual(ui.node_ui.state,'confirm');await ui.key('enter');self.assertEqual(ui.node_ui.state,'menu')
         ui.node_ui.selected=4;await ui.key('enter');self.assertEqual(ui.node_ui.state,'share');self.assertEqual(ui.render().size,(320,170))
         import zxingcpp

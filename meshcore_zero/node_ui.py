@@ -19,7 +19,7 @@ class NodeUI:
         except (ValueError,AttributeError) as exc:self.error=str(exc) if isinstance(exc,ValueError) else 'Radio not ready';self.state='result'
     async def key(self,key):
         u=self.ui
-        if key=='tab':u.switch_tab(0);return
+        if key=='tab':u.switch_tab(3);return
         if self.state=='confirm':
             if key=='escape' or key=='enter' and self.choice==0:self.state='menu';return
             if key in ('up','down','left','right'):self.choice=1-self.choice
