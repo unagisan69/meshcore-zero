@@ -138,7 +138,7 @@ window also closes the preview's radio and web listeners; use
 3. **Join a conversation.** Open **Join** for a hashtag channel, a private channel
    with a shared key, or Public. Hashtag is the default type.
 4. **Start chatting.** Select a conversation, type your message, and press
-   **Enter**. For a DM, select a chat node in **Nodes**.
+   **Enter**. For a DM, select a chat node in **Nodes → Open chat**.
 
 The app sends one flood advert after its startup checks. Public uses a globe,
 hashtag channels use **#**, private channels use a lock, and DMs use **@**.
@@ -188,6 +188,22 @@ choice, off by default; it is not enabled automatically on the next launch.
 
 [Full controls and everyday use →](docs/user-guide.md#everyday-use)
 
+## Node actions
+
+Select a node in **Nodes** in the device app or web client to open its actions.
+**Ping** requests a fresh route and shows round-trip time and the outgoing/return
+paths. **Trace route** tests a learned relay route and shows per-hop SNR; run Ping
+first if the path is unknown. Both actions transmit over LoRa. Some nodes may not
+answer; a timeout does not prove the node is offline. For chat nodes, Trace tests
+the relay route rather than the chat endpoint; use Ping for a direct chat node.
+Three-byte learned paths use two-byte hashes for TRACE compatibility.
+
+**Reset path** asks for confirmation, then clears only that node’s learned route;
+it does not remove the contact or messages. **Share contact** shows a standard
+MeshCore link/QR from the saved signed advert without transmitting. If no advert
+is saved, it shows the public key instead. A shared advert can include the node’s
+advertised location. The web client also lets you select the link/key to copy.
+
 ## Features
 
 | Feature | What you can do |
@@ -195,7 +211,7 @@ choice, off by default; it is not enabled automatically on the next launch.
 | **Channels and DMs** | One inbox with message previews, unread counts, saved history, and offline color emoji |
 | **Private channels** | Join with a shared Hex or Base64 key; channel keys stay masked on entry |
 | **Channel options** | Mute notifications, set a scope override, clear history, or leave a channel |
-| **Nodes and repeaters** | Search nodes, start DMs, prioritize saved passwords, request repeater status, and edit supported settings |
+| **Nodes and repeaters** | Search nodes, start DMs, prioritize saved passwords, request repeater status, edit supported settings, and open Ping / Trace route / Reset path / Share contact actions |
 | **Map and GPS** | See advertised node positions on an offline radar; share local GPSD or use direct GPS/UART or a manual centre; optionally broadcast fresh fixes |
 | **Regional presets** | Automatically detect either supported CAP; choose community presets including Sacramento-Foothills, Scotland, Slovakia, Hungary, and experimental Japan, or create your own custom profiles |
 | **Identity and backups** | Import/export firmware-compatible identities; create and restore password-encrypted full backups |

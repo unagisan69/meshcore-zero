@@ -138,7 +138,7 @@ function draw() {
   $('radio').textContent = state.online ? state.radio : (state.error || state.radio);
   $('radio').className = state.online ? '' : 'off';
   drawChats();
-  for (const button of document.querySelectorAll('#views button[data-view]')) button.setAttribute('aria-pressed', String(button.dataset.view === (view === 'repeater' ? 'nodes' : view)));
+  for (const button of document.querySelectorAll('#views button[data-view]')) button.setAttribute('aria-pressed', String(button.dataset.view === (['repeater','node-actions'].includes(view) ? 'nodes' : view)));
   $('leave-channel').hidden = view !== 'chat' || current()?.kind !== 'channel';
   if (view !== 'chat') return;
   const chat = current();
@@ -208,16 +208,12 @@ async function loadNodes() {
   $('node-list').replaceChildren(...nodes.map(node => {
     const button = element('button', 'node');
     button.type = 'button'; button.dataset.type=String(node.adv_type||0); button.dataset.key=node.public_key;
-    button.disabled = ![1, 2].includes(node.adv_type);
+    button.disabled = false;
     const kind = {2: 'Repeater', 3: 'Room', 4: 'Sensor'}[node.adv_type] || '';
     const signal = node.map_rssi != null ? Math.round(node.map_rssi) + ' dBm' : '';
     button.append(element('strong', '', node.name || node.public_key.slice(0, 8)), element('small', '', [kind, signal].filter(Boolean).join(' · ')),
       element('small', '', node.map_heard_at ? 'Heard ' + time(node.map_heard_at) : node.public_key.slice(0, 16)));
-    button.onclick = async () => {
-      if (node.adv_type === 2) { openRepeater(node); return; }
-      try { open((await api('/api/dm', {key: node.public_key})).chat); }
-      catch (error) { $('notice').textContent = error.message; }
-    };
+    button.onclick = () => openNodeActions(node);
     return button;
   }));
   if (!nodes.length) $('node-list').append(element('p', 'empty', 'No nodes heard yet.'));

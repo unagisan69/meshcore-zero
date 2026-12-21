@@ -6,3 +6,4 @@ python-periphery==2.5.0
 gpiod==2.6.0
 cffi==2.1.1
 pycparser==3.12
+qrcode==8.2

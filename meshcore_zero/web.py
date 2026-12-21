@@ -35,6 +35,7 @@ STATIC = {
     '/favicon.png': ('favicon.png', 'image/png'),
     '/channels.js': ('channels.js', 'text/javascript; charset=utf-8'),
     '/repeater.js': ('repeater.js', 'text/javascript; charset=utf-8'),
+    '/node-actions.js': ('node-actions.js', 'text/javascript; charset=utf-8'),
     '/settings.js': ('settings.js', 'text/javascript; charset=utf-8'),
     '/emoji.js': ('emoji.js', 'text/javascript; charset=utf-8'),
     '/style.css': ('style.css', 'text/css; charset=utf-8'),
@@ -181,6 +182,11 @@ class WebServer:
                 self.auth.revoke(token)
                 return 200, 'application/json', b'{}', f'Set-Cookie: {COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0\r\n'
             if method == 'GET':
+                if url.path=='/api/node-share.png':
+                    from .node_actions import share_contact,qr_png
+                    share=share_contact(self.store,parse_qs(url.query).get('key',[''])[0])
+                    if not share['url']:raise ValueError('No signed advert available')
+                    return 200,'image/png',qr_png(share['url']),''
                 if url.path in self.static:
                     data, kind = self.static[url.path]
                     return 200, kind, data, ''
@@ -236,6 +242,12 @@ class WebServer:
         return body
 
     def get(self, path, query):
+        if path == '/api/node-action':
+            from .node_actions import controller
+            return dict(controller(self.ui.backend).result)
+        if path == '/api/node-share':
+            from .node_actions import share_contact
+            return share_contact(self.store,query.get('key',[''])[0])
         if path == '/api/settings':return self.settings.snapshot()
         if path == '/api/state':
             return self.state(query.get('chat', [''])[0])
@@ -311,6 +323,9 @@ class WebServer:
         return dict(row)
 
     async def post(self, path, body):
+        if path == '/api/node-action':
+            from .node_actions import controller
+            return 202,controller(self.ui.backend).start(body.get('key'),body.get('action'),confirm=body.get('confirm') is True)
         if path == '/api/settings':return 200, await self.settings.save(body)
         if path == '/api/settings/restart':return 202, self.settings.restart(body)
         if path == '/api/settings/custom':return 200, self.settings.save_custom(body)

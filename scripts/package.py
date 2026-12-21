@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build an offline-installable APPLaunch .deb on ARM64 Debian/Python 3.13."""
 import json
+import hashlib
 import os
 from pathlib import Path
 import platform
@@ -21,10 +22,11 @@ def main():
     app=stage/'usr/share/meshcore-zero'
     app.mkdir(parents=True)
     runtime=ROOT/'build/runtime'
-    if not (runtime/'.complete').exists():
+    fingerprint=hashlib.sha256((ROOT/'requirements-radio.lock').read_bytes()).hexdigest()
+    if not (runtime/'.complete').exists() or (runtime/'.complete').read_text()!=fingerprint:
         if runtime.exists(): shutil.rmtree(runtime)
         subprocess.run([sys.executable,'-m','pip','install','--only-binary=:all:', '--target',str(runtime),'-r','requirements-radio.lock'],check=True)
-        (runtime/'.complete').touch()
+        (runtime/'.complete').write_text(fingerprint)
     for name in ('meshcore_zero','vendor','assets'):
         shutil.copytree(ROOT/name,app/name,ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
     shutil.copytree(runtime,app/'runtime',ignore=shutil.ignore_patterns('__pycache__','*.pyc','.complete'))
