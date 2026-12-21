@@ -54,6 +54,8 @@ class Backend:
         self.gps = None
         from .signal_log import SignalLog
         self.signal = SignalLog()
+        from .traffic_log import TrafficLog
+        self.traffic = TrafficLog()
 
     async def start(self):
         from openhop_core import CompanionRadio, LocalIdentity
@@ -151,10 +153,18 @@ class Backend:
         if early and early[1] >= self._outgoing_started:
             self.store.heard(packet_hash,early[0])
 
+    def traffic_note(self, digest, node, content):
+        try:
+            if hasattr(self, 'traffic'): self.traffic.note(digest, node, content)
+        except Exception: log.exception('Traffic content')
+
     def log_signal(self,packet,size,rssi,snr):
         # Statistics must never interfere with receiving.
         try:self.signal.packet(packet,size,rssi,snr)
         except Exception:log.exception('Signal statistics')
+        try:
+            if hasattr(self, 'traffic'): self.traffic.packet(packet,size,rssi,snr)
+        except Exception:log.exception('Traffic reception')
 
     def radio_received(self, data, rssi=0, snr=0):
         from openhop_core.protocol import Packet
@@ -218,7 +228,11 @@ class Backend:
         try:
             from openhop_core.protocol import Packet
             packet=Packet();packet.read_from(data.last_advert_packet)
-            meta=self._advert_rx.pop(packet.calculate_packet_hash().hex(),None)
+            digest=packet.calculate_packet_hash().hex()
+            role={1:'chat',2:'repeater',3:'room',4:'sensor'}.get(node.get('adv_type'),'node')
+            detail=role + (f' · {point[0]:.4f}, {point[1]:.4f}' if point is not None else '')
+            self.traffic_note(digest,node.get('name') or public.hex()[:8],detail)
+            meta=self._advert_rx.pop(digest,None)
             if meta:
                 import math
                 for name,value in zip(('map_rssi','map_snr'),meta[1:]):
@@ -234,6 +248,7 @@ class Backend:
                 self.engine.sync_next_message()
                 return  # A late event from a removed/reused channel slot.
             sender, separator, body = event.text.partition(': ')
+            self.traffic_note(event.packet_hash, sender if separator else event.sender_name, event.channel_name + ': ' + (body if separator else event.text))
             mid = self.store.add(chat, sender if separator else event.sender_name, body if separator else event.text, event.timestamp,
                 token=event.packet_hash, unread=True,route=self._message_routes.pop((event.packet_hash or '').lower(),None))
             if mid is not None and self.channel_received:
@@ -248,6 +263,7 @@ class Backend:
         key = event.sender_key.hex()
         contact = self.engine.get_contact_by_key(event.sender_key)
         name = contact.name if contact else key[:8]
+        self.traffic_note(event.packet_hash, name, event.text)
         self.store.dm(key, name)
         mid = self.store.add(key, name, event.text, event.timestamp, token=event.packet_hash, unread=True)
         if mid is not None:

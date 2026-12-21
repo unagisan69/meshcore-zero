@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.11 — Unreleased
+
+- Refine Traffic into a compact colored console with type chips, node/content search, day separators, D/nR routes and RSSI/SNR. Correlate normal accepted channel/DM/advert events with received packets, without storing raw encrypted payloads. Add optional deduplication and incremental updates for decoded details and repeated receptions. Pass 318 regressions including delayed-content, duplicate, pause, clear and safe-text browser fixtures; verify an actual #testing reception with sender/content and an unrelated encrypted reception in the installed Cardputer web console.
+
+- Add Traffic to the web client and Linux/uConsole desktop frontend: live received packet types, routing, hop counts, relay hashes, size, RSSI and SNR. Include pause/resume, type and text filters, and local clear. Retain at most 500 receptions in memory, poll incrementally, and keep encrypted payloads and credentials out of the feed.
+- Build and install the matching Cardputer package so its paired web client also serves Traffic; preserve a private on-device database backup and align the package manifest at 1.0.11. Reopen the installed package remotely and verify Traffic in Chrome against the Cardputer web server; settings, channels and messages compare unchanged to the pre-install backup. Physical LCD confirmation remains unavailable while the device is out of reach.
+- Pass 315 regression tests, build/install the Linux package through its desktop entry, inspect actual maximized uConsole rendering, and verify live reception from a separate device on #testing plus pause/resume and filters in Chrome.
+
 ## 1.0.10 — 2026-12-21
 
 - Publish GitHub v1.0.10, Linux/uConsole preview 4 and the Cardputer app-store update (submission #1841). Verify both live store registries list 1.0.10 with the tested package checksum, and verify the in-app updater finds the new GitHub release. Refresh public download links and store feature descriptions.
