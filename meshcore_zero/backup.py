@@ -78,6 +78,9 @@ def validate(data):
     if settings.get('background_receiver','off') not in ('on','off'):fail()
     if settings.get('wake_current_channel','on') not in ('on','off'):fail()
     if settings.get('auto_dim','30') not in ('30','60','300','0'):fail()
+    from .offline_maps import SOURCES
+    if settings.get('map_provider','auto') not in SOURCES:fail()
+    if settings.get('map_layer','radar') not in ('radar','street'):fail()
     if settings.get('battery_display','icon') not in ('icon','percent'):fail()
     if settings.get('web_enabled','off') not in ('on','off'):fail()
     if settings.get('web_access','device') not in ('device','wifi'):fail()

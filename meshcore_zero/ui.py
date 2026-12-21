@@ -98,6 +98,9 @@ class UI:
         self.gps = GPS(self)
         from .map_ui import MapUI
         self.map_ui = MapUI(self)
+        from .offline_maps import OfflineMaps
+        from .offline_map_ui import OfflineMapUI
+        self.offline_maps=OfflineMaps(self);self.offline_map_ui=OfflineMapUI(self)
         self.pending_restore = None
         from .backup_ui import BackupUI
         self.backup_ui = BackupUI(self)
@@ -185,7 +188,7 @@ class UI:
             tuple(self.startup_release) if self.startup_release else None, self.startup_update_choice,
             self.repeater_state, self.repeater_choice, len(self.repeater_password),
             repr(self.repeater_stats), self.repeater_clock, self.repeater_error, self.repeater_settings.render_key(),
-            self.leave_target['id'] if self.leave_target else None,self.leave_choice,self.identity_ui.render_key(),self.channel_ui.render_key(),self.protocol_ui.render_key(),self.custom_profile_ui.render_key(),self.web_ui.render_key(),self.backup_ui.render_key(),self.map_ui.render_key(),self.join_ui.render_key(),
+            self.leave_target['id'] if self.leave_target else None,self.leave_choice,self.identity_ui.render_key(),self.channel_ui.render_key(),self.protocol_ui.render_key(),self.custom_profile_ui.render_key(),self.web_ui.render_key(),self.backup_ui.render_key(),self.map_ui.render_key(),self.offline_map_ui.revision(),self.join_ui.render_key(),
             self.backend.state if self.backend else '',
             self.backend.error if self.backend else '')
 
@@ -325,7 +328,7 @@ class UI:
         if self.screen=='low_power':return self.low_power_ui.state=='password'
         if self.screen=='donate':return False
         if self.screen=='nodes':return self.node_searching
-        if self.screen in ('message_actions','message_route','node_actions'):return False
+        if self.screen in ('message_actions','message_route','node_actions','offline_maps'):return False
         if self.screen=='chat' and self.message_actions.selected is not None:return False
         if self.screen=='repeater':return self.repeater_state=='password'
         if self.screen=='repeater_settings':return self.repeater_settings.state=='edit'
@@ -439,6 +442,8 @@ class UI:
         if self.screen=='custom_profile':
             await self.custom_profile_ui.key(key)
             return
+        if self.screen=='offline_maps':
+            await self.offline_map_ui.key(key);return
         if self.screen=='node_actions':
             await self.node_ui.key(key);return
         if self.screen=='web':
@@ -628,6 +633,8 @@ class UI:
             self.identity_ui.open()
         elif action == 'backup':
             self.backup_ui.open()
+        elif action == 'offline_maps':
+            self.offline_map_ui.open()
         elif action == 'gps':
             self.map_ui.open_sharing()
         elif action == 'protocol':
@@ -740,6 +747,7 @@ class UI:
         if self.screen=='backup':return self.backup_ui.draw()
         if self.screen=='protocol':return self.protocol_ui.draw()
         if self.screen=='custom_profile':return self.custom_profile_ui.draw()
+        if self.screen=='offline_maps':return self.offline_map_ui.draw()
         if self.screen=='node_actions':return self.node_ui.draw()
         if self.screen=='web':return self.web_ui.draw()
         if self.screen=='channel_options':return self.channel_ui.draw()
@@ -983,7 +991,7 @@ class UI:
         if self.screen in ('inbox','chat','channel_options','message_actions','message_route'): return 0
         if self.screen == 'join': return 1
         if self.screen in ('nodes','node_actions','repeater','repeater_settings'): return 2
-        if self.screen in ('map','map_position','map_details'): return 3
+        if self.screen in ('map','map_position','map_details','offline_maps'): return 3
         return 4
 
     def draw_tabs(self,img):

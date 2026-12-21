@@ -5,7 +5,7 @@ ROOT=(('donate','Donate'),('display','Display & sound'),('radio','Radio & GPS'),
       ('identity_group','Identity & backups'),('web','Web interface'),('background','Background receiver'),('update','Update app'))
 GROUPS={
  'display':(('auto_dim','Auto-dim'),('wake','Wake on message'),('battery','Battery display'),('sound','Message sound'),('low_power','Low power mode')),
- 'radio':(('region','Region'),('coding','Coding rate'),('protocol','Scope / path hash'),('gps','GPS broadcasting'),('announce','Announce this node')),
+ 'radio':(('region','Region'),('coding','Coding rate'),('protocol','Scope / path hash'),('gps','GPS broadcasting'),('offline_maps','Offline maps'),('announce','Announce this node')),
  'identity_group':(('name','Node name'),('identity','Identity: import / export'),('backup','Backup / restore')),
 }
 

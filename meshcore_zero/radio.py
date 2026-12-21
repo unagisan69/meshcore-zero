@@ -212,8 +212,9 @@ class Backend:
         if not record:return
         node=json.loads(record[0]);node['map_heard_at']=time.time()
         node.pop('map_rssi',None);node.pop('map_snr',None)
-        from .map_ui import has_position
-        if has_position(node) is not None:node['map_position_at']=time.time()
+        from .map_ui import position_report
+        point,stamp,_=position_report(node)
+        if point is not None:node['map_position_at']=stamp
         try:
             from openhop_core.protocol import Packet
             packet=Packet();packet.read_from(data.last_advert_packet)

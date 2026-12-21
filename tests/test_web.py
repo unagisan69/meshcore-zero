@@ -181,7 +181,7 @@ class WebTests(unittest.IsolatedAsyncioTestCase):
         node = {'public_key': 'a' * 64, 'name': 'Hill', 'adv_type': 2, 'gps_lat': 56.0, 'gps_lon': -3.0,
                 'last_advert_packet': 'private', 'map_rssi': -90}
         self.ui.map_ui = SimpleNamespace(centre=lambda: (None, 'GPS idle'),
-                                         dots=lambda centre: [{'node': node, 'age': None, 'stale': True}])
+                                         dots=lambda centre: [{'node': node, 'position':(56.0,-3.0),'position_source':'Saved position','age': None, 'stale': True}])
         status, _, body = await self.call('GET', '/api/map')
         self.assertEqual(status, 200)
         self.assertNotIn(b'private', body)

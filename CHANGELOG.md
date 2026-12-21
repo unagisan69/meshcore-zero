@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.10 — Unreleased
+
+- Add one replaceable offline street-map area to the device and web client: roads, water, coastlines and place names from bounded OpenStreetMap / Overpass extracts. Choose 1/5/10/25 km radius, see download progress, cancel or remove a map, and retain the last good map on failure. Store maps privately on persistent storage, with bounded downloads, confirmation and attribution.
+- Keep Radar and add a Street map view; provide explicit saved-area centring without changing the user’s GPS/manual location or broadcasting policy. Map browsing needs no external tile service.
+- Project basemap features and node pins consistently. Decode coordinates and report age from the same saved advert; retain separate advert-heard age, mark unknown/old reports, and avoid invented RSSI-based locations or overlapping-pin offsets. Add a positioned-node selector to the web map.
+- Pass 314 regressions and ten focused ARM64 tests (the browser geometry test runs locally/in CI). Build both packages, verify an actual regional download and local map reuse, inspect the installed Chrome street map and native 320×170 render, and preserve existing device data and GPS policy. Cached native map redraws measured about 9 ms after the first render. Cardputer physical LCD verification remains pending.
+
 ## 1.0.9 — 2026-12-21
 
 - Publish GitHub v1.0.9 and the separate Linux/uConsole preview 3; update Linux download links while retaining the separate stable Cardputer update channel.
