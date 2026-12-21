@@ -19,7 +19,7 @@ class WebSettings:
         pending=bool(engine and (getattr(backend,'region',region)!=region or live!=radio_config(s) or
             getattr(getattr(engine,'prefs',None),'path_hash_mode',size-1)!=size-1 or
             (engine.get_default_flood_scope()[0] if callable(getattr(engine,'get_default_flood_scope',None)) and engine.get_default_flood_scope() else '')!=scope))
-        return {'version':__version__,'name':s.get('name',self.ui.local_name()),'region':region,
+        return {'version':__version__,'desktop':bool(getattr(self.ui,'desktop',False)),'name':s.get('name',self.ui.local_name()),'region':region,
             'scope':scope,'path_bytes':size,'coding_rate':radio_config(s)['coding_rate'],
             'radio':radio_config(s),'options':[{  'id':p['id'],'title':p['title'],'radio':p['radio'],
                 **dict(zip(('coding_rate','path_bytes'),custom_profiles.effective(s,p))),'scope':s.get('scope_'+p['id'],DEFAULT_SCOPES.get(p['id'],'')),

@@ -1,5 +1,13 @@
 # Changelog
 
+## Linux preview 1 — Unreleased
+
+- Add a separate Linux desktop host using the shared responsive web interface and a dedicated data directory. Keep paired LAN browser access available alongside the local app window.
+- Add an explicit uConsole AIO v2 SPI/GPIO profile and LoRa-rail ownership/restoration. Refuse an occupied SPI bus and keep other clients, identities and services intact.
+- Add a separate Debian 13 ARM64 package and desktop menu entry. Keep Cardputer-specific display, keyboard, power and update code out of the desktop lifecycle.
+- Document preview scope, build/install steps and board sources in docs/linux.md.
+- Pass 292 local regressions and six Linux-host tests on the target ARM64 system. Verify packaged desktop-menu startup, visible window rendering, live mesh reception, paired network access and blocked unauthenticated access. Verify window exit releases SPI, restores the prior LoRa-rail state and stops listeners.
+
 ## 1.0.8 — 2026-12-10
 
 - Publish the stable GitHub release and Cardputer app-store update (submission #1496); verify both live registries list 1.0.8 with the tested package checksum.

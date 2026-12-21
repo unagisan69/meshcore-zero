@@ -1,4 +1,7 @@
 <p align="center">
+
+**Linux / uConsole AIO v2 preview:** [setup, desktop and web access](docs/linux.md).
+
   <img src="packaging/icon.png" alt="MeshCore Zero app icon" width="96">
 </p>
 

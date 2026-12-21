@@ -31,12 +31,14 @@ def configure_mesh_sync(chip):
 
 
 class Backend:
-    def __init__(self, store, notify=lambda text: None, message_received=lambda: None, channel_received=None):
+    def __init__(self, store, notify=lambda text: None, message_received=lambda: None, channel_received=None, hardware=None):
         self.store, self.notify = store, notify
         self.message_received = message_received
         self.channel_received = channel_received
         self.engine = self.radio = None
-        self.power = CapPower()
+        from .platforms import CARDPUTER,AioPower
+        self.hardware=hardware or CARDPUTER
+        self.power = AioPower() if self.hardware.name=='aio-v2' else CapPower()
         self.state = 'Starting radio'
         self.error = ''
         self.channels = {}
@@ -59,6 +61,9 @@ class Backend:
         try:
             self.lock = open('/tmp/meshcore-zero-radio.lock', 'w')
             fcntl.flock(self.lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if self.hardware.name=='aio-v2':
+                from .platforms import check_aio_available
+                await check_aio_available()
             self.power.start()
             region = self.store.get('region', 'US')
             self.region = region
@@ -69,11 +74,7 @@ class Backend:
                 pass
             from .airtime import AirtimeBudget
             budget = AirtimeBudget(self.store.directory / 'airtime.sqlite')
-            self.radio = CapRadio(region=region,airtime_budget=budget,bus_id=0, cs_id=1, cs_pin=-1,
-                gpio_chip=0, use_gpiod_backend=True, reset_pin=26,
-                busy_pin=22, irq_pin=23, txen_pin=-1,
-                preamble_length=16, sync_word=0x12,
-                use_dio2_rf=True, use_dio3_tcxo=True, dio3_tcxo_voltage=3.0, **cfg)
+            self.radio = CapRadio(region=region,airtime_budget=budget,**self.hardware.options(),**cfg)
             self.radio.location_allowed=self.location_packet_allowed
             if not self.radio.begin():
                 raise RuntimeError('SX1262 initialization failed; check CAP seating')

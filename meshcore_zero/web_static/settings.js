@@ -30,7 +30,7 @@ async function loadSettings(force=false){
  settingsShown=signature;
  settingsDirty=false;settingsTouched=new Set();customEditing=false;
  const form=element('form','settings-form');form.id='settings-form';
- const intro=element('p','empty','Preferences apply to the Cardputer too. Radio changes are saved first; Apply radio settings briefly pauses LoRa reception.');
+ const intro=element('p','empty',data.desktop?'Radio changes are saved first; Apply radio settings briefly pauses LoRa reception.':'Preferences apply to the Cardputer too. Radio changes are saved first; Apply radio settings briefly pauses LoRa reception.');
  form.append(intro,element('h3','','Identity'));
  const name=settingControl(form,'name','Node name',null,data.name);name.maxLength=31;
  form.append(element('h3','','Radio & GPS'));
@@ -101,15 +101,17 @@ async function loadSettings(force=false){
   catch(error){note.textContent=error.message;}finally{announce.disabled=false;}
  };
  form.append(element('h3','','Display & sound'));
+ if(!data.desktop){
  settingControl(form,'auto_dim','Auto-dim',[['30','30 seconds'],['60','60 seconds'],['300','5 minutes'],['0','Never']],data.auto_dim);
  settingControl(form,'wake_current_channel','Wake on message',[['on','On · 10 seconds'],['off','Off']],data.wake_current_channel);
  settingControl(form,'battery_display','Battery display',[['icon','Battery icon'],['percent','Percentage']],data.battery_display);
+ }
  settingControl(form,'message_sound','Message chime',[['on','On'],['off','Off']],data.message_sound);
  const actions=element('div','bar'),save=element('button','','Save settings');save.type='submit';
  const apply=element('button','plain','Apply radio settings');apply.type='button';
  apply.onclick=async()=>{if(settingsDirty){$('settings-state').textContent='Save your changes first';return;}if(!confirm('Restart the LoRa radio to apply saved settings? Reception pauses briefly.'))return;try{await api('/api/settings/restart',{confirm:true});await loadSettings();}catch(error){$('settings-state').textContent=error.message;}};
  const status=element('p');status.id='settings-state';status.setAttribute('role','status');status.textContent=data.restart_required?'Radio changes saved · apply them below':data.result||'Radio settings are active';
- actions.append(save,apply);form.append(actions,status,element('p','empty','Identity keys, encrypted backups, app updates, Wi-Fi access and low power mode remain on the device’s Settings screen.'));
+ actions.append(save,apply);form.append(actions,status,element('p','empty',data.desktop?'Display timeout and system power settings are managed by Linux. This preview provides the shared web-client features.':'Identity keys, encrypted backups, app updates, Wi-Fi access and low power mode remain on the device’s Settings screen.'));
  form.onsubmit=async event=>{
   event.preventDefault();if(settingsSaving)return;
   const values=Object.fromEntries(new FormData(form));values.coding_rate=Number(values.coding_rate);values.path_bytes=Number(values.path_bytes);

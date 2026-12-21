@@ -125,7 +125,8 @@ class GPS:
                 backend=self.ui.backend
                 ready=backend and backend.engine and backend.engine.is_running
                 web=getattr(getattr(self.ui,'web',None),'server',None)
-                browser_gps=web and getattr(web,'gps_until',0)>time.monotonic()
+                desktop=getattr(self.ui,'desktop_web',None)
+                browser_gps=any(server and getattr(server,'gps_until',0)>time.monotonic() for server in (web,desktop))
                 wanted=browser_gps or self.ui.screen.startswith('map') or self.ui.screen=='gps_sharing' or allow_broadcast and self.ui.store.get('gps_broadcast','off')=='on'
                 if not ready or not wanted:
                     self.close();self.status='GPS idle' if ready else 'GPS needs active CAP'

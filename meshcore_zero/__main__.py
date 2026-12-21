@@ -163,6 +163,9 @@ async def run(args):
 
 def main():
     parser=argparse.ArgumentParser(description='MeshCore for Cardputer Zero')
+    parser.add_argument('--desktop',action='store_true',help='Run the Linux desktop client')
+    parser.add_argument('--hardware',choices=('cardputer','aio-v2'),help='Explicit radio board for desktop mode')
+    parser.add_argument('--headless',action='store_true',help='Desktop radio and web service without a window')
     parser.add_argument('--stop-background',action='store_true',help='Disable background reception and stop the user service')
     parser.add_argument('--background-receiver',action='store_true',help='Run the optional user-service receiver without a display')
     parser.add_argument('--data',help='Override local data directory')
@@ -171,7 +174,11 @@ def main():
     parser.add_argument('--duration',type=float,help='Exit after this many seconds (device smoke test)')
     args=parser.parse_args()
     logging.basicConfig(level=logging.INFO,format='%(asctime)s %(levelname)s %(name)s: %(message)s')
-    if args.stop_background:
+    if args.desktop:
+        if not args.hardware:parser.error('--desktop requires --hardware')
+        from .desktop import run as run_desktop
+        asyncio.run(run_desktop(args))
+    elif args.stop_background:
         from .background import BackgroundControl,data_directory
         async def stop_background():
             store=Store(args.data or data_directory(),recover_pending=False)
