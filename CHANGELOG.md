@@ -2,6 +2,8 @@
 
 ## 1.0.10 — Unreleased
 
+- Fix downloading after panning: use the visible viewport centre instead of the old GPS/manual/map origin. Automatically centre and zoom to a newly saved area in both interfaces, and ignore out-of-order web map responses.
+
 - Add one replaceable offline street-map area to the device and web client: roads, water, coastlines and place names from bounded OpenStreetMap / Overpass extracts. Choose 1/5/10/25 km radius, see download progress, cancel or remove a map, and retain the last good map on failure. Store maps privately on persistent storage, with bounded downloads, confirmation and attribution.
 - Keep Radar and add a Street map view; provide explicit saved-area centring without changing the user’s GPS/manual location or broadcasting policy. Map browsing needs no external tile service.
 - Project basemap features and node pins consistently. Decode coordinates and report age from the same saved advert; retain separate advert-heard age, mark unknown/old reports, and avoid invented RSSI-based locations or overlapping-pin offsets. Add a positioned-node selector to the web map.

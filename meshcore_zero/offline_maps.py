@@ -186,6 +186,7 @@ class OfflineMaps:
             with os.fdopen(fd,'wb') as f:f.write(gzip.compress(raw));f.flush();os.fsync(f.fileno())
             os.replace(temporary,self.path);temporary=None;self.stamp=None;self.load()
             self.state='done';self.message='Offline map saved';self.ui.store.set('map_layer','street')
+            self.ui.map_ui.saved_centre=True;self.ui.map_ui.manual_centre=False;self.ui.map_ui.zoom=None;self.ui.map_ui.street_cache=None
         except asyncio.CancelledError:
             self.cancel.set();self.state='cancelled';self.message='Download cancelled · previous map kept';raise
         except Exception as exc:

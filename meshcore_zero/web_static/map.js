@@ -1,7 +1,7 @@
 'use strict';
 // North-up; saved street data is served by the device. Panning never contacts a map provider.
 let mapData = null, mapZoom = null, mapPan = [0, 0], mapPicked = '', mapShown = '';
-let mapMode = 'auto',mapLayer=null,streetPack=null,streetKey='',offlineOpen=false;
+let mapMode = 'auto',mapLayer=null,streetPack=null,streetKey='',offlineOpen=false,mapRequest=0;
 const MAP_SIZE = 600;
 let mapWidth = MAP_SIZE,streetGeometry=null,mapFrame=0;
 function scheduleMap(){if(!mapFrame)mapFrame=requestAnimationFrame(()=>{mapFrame=0;if(view==='map')drawMap();});}
@@ -21,6 +21,22 @@ function project(centre, point) {
   const rad=Math.PI/180,a=centre[0]*rad,c=point[0]*rad,d=(point[1]-centre[1])*rad;
   const bearing=Math.atan2(Math.sin(d)*Math.cos(c),Math.cos(a)*Math.sin(c)-Math.sin(a)*Math.cos(c)*Math.cos(d));
   const km=kilometres(centre,point);return [Math.sin(bearing)*km,-Math.cos(bearing)*km];
+}
+
+function viewCentre(){
+  const centre=mapCentre();if(!centre)return null;
+  const radius=mapZoom||Number($('map-detail').dataset.radius)||5,scale=(MAP_SIZE/2-24)/radius;
+  const x=-mapPan[0]/scale,y=-mapPan[1]/scale,rad=Math.PI/180,a=centre[0]*rad;
+  let lat,lon;
+  if(mapLayer==='street'&&streetPack&&Math.abs(centre[0])<=85){
+    const factor=Math.cos(a),north=Math.log(Math.tan(Math.PI/4+a/2))-y/(6378.137*factor);
+    lat=(2*Math.atan(Math.exp(north))-Math.PI/2)/rad;lon=centre[1]+x/(6378.137*factor)/rad;
+  }else{
+    const d=Math.hypot(x,y)/6371.0088,b=Math.atan2(x,-y);
+    lat=Math.asin(Math.max(-1,Math.min(1,Math.sin(a)*Math.cos(d)+Math.cos(a)*Math.sin(d)*Math.cos(b))));
+    lon=centre[1]+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(a),Math.cos(d)-Math.sin(a)*Math.sin(lat))/rad;lat/=rad;
+  }
+  return [lat,(lon+540)%360-180];
 }
 
 function niceScale(km) {
@@ -184,13 +200,21 @@ function buildMap() {
   $('content').replaceChildren(bar, manager, plot, detail, pick, coverage, attribution, source, form);
 }
 async function loadMap() {
+  const mine=++mapRequest;
   if (mapMode === 'gps') await api('/api/map/gps', {});
-  const data = await api('/api/map?mode=' + mapMode);
-  if (view !== 'map') return;
+  let data = await api('/api/map?mode=' + mapMode);
+  if (view !== 'map'||mine!==mapRequest) return;
   const nextStreetKey=data.offline?.saved?JSON.stringify(data.offline.saved):'';
   if(nextStreetKey!==streetKey){
     const pack=nextStreetKey?await api('/api/map/streets'):null;
-    if(view!=='map')return;streetPack=pack;streetKey=nextStreetKey;
+    if(view!=='map'||mine!==mapRequest)return;
+    const replaced=mapData!==null&&!!nextStreetKey;
+    streetPack=pack;streetKey=nextStreetKey;streetGeometry=null;
+    if(replaced){
+      mapMode='saved';mapPan=[0,0];mapZoom=null;
+      data=await api('/api/map?mode=saved');
+      if(view!=='map'||mine!==mapRequest)return;
+    }
   }
   mapLayer=data.layer||mapLayer||'radar';
   const key = JSON.stringify([data.centre, data.source, data.total, data.layer,data.offline, data.nodes.map(n => ({...n, age: n.age === null ? null : Math.floor(n.age / 60),heard_age:n.heard_age===null?null:Math.floor(n.heard_age/60)}))]);
@@ -220,7 +244,7 @@ function drawOfflineControls(){
    for(const [id,label] of Object.entries(mapData.offline?.providers||{auto:'Auto (regional)'})){const o=element('option','',label);o.value=id;provider.append(o);}provider.value=mapData.offline?.provider||'auto';
    const download=element('button','','Download area');download.id='offline-map-download';download.type='button';
    download.onclick=async()=>{
-     const centre=mapCentre();if(!centre){$('notice').textContent='Set a GPS or manual centre first';return;}
+     const centre=viewCentre();if(!centre){$('notice').textContent='Set a GPS or manual centre first';return;}
      const km=Number(radius.value);
      if(!confirm(`Download ${km} km around ${centre[0].toFixed(4)}, ${centre[1].toFixed(4)}? The rounded area is sent to the selected Overpass provider (Dresel regional or Private.coffee global). The previous map is replaced only after success.`))return;
      try{await api('/api/map/offline',{centre,radius:km,confirm:true,provider:provider.value});mapShown='';await loadMap();}catch(e){$('notice').textContent=e.message;}

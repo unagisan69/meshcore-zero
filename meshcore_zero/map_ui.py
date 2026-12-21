@@ -69,13 +69,16 @@ def report_age(timestamp,now=None):
     except (ValueError,TypeError,OverflowError):return None
 
 class MapUI:
-    def __init__(self,ui):self.ui=ui;self.zoom=None;self.scale_index=5;self.selected_key=None;self.state='radar';self.input='';self.share_choice=1;self.saved_centre=False;self.street_cache=None
+    def __init__(self,ui):self.ui=ui;self.zoom=None;self.scale_index=5;self.selected_key=None;self.state='radar';self.input='';self.share_choice=1;self.saved_centre=False;self.manual_centre=False;self.street_cache=None
     def render_key(self):
         active=self.ui.screen in ('map','map_position','map_details','gps_sharing')
-        return (self.saved_centre,self.zoom,self.selected_key,self.state,self.input,self.share_choice,self.ui.gps.revision() if active else None,int(time.time())//60 if active else None)
+        return (self.saved_centre,self.manual_centre,self.zoom,self.selected_key,self.state,self.input,self.share_choice,self.ui.gps.revision() if active else None,int(time.time())//60 if active else None)
     def centre(self):
         maps=getattr(self.ui,'offline_maps',None);pack=maps.load() if maps else None
         if self.saved_centre and pack:return tuple(pack['centre']),'Saved map centre'
+        try:manual=manual_position(self.ui.store.get('map_position',''))
+        except ValueError:manual=None
+        if self.manual_centre and manual:return manual,'Manual'
         fix=self.ui.gps.fresh()
         if fix:return (fix.latitude,fix.longitude),'GPSD fix' if self.ui.gps.source=='GPSD' else 'GPS fix'
         last=self.ui.gps.parser.last_fix
@@ -128,6 +131,7 @@ class MapUI:
                 try:
                     point=manual_position(self.input)
                     u.store.set('map_position',f'{point[0]:.6f},{point[1]:.6f}' if point else '')
+                    self.saved_centre=False;self.manual_centre=bool(point);self.zoom=None
                     self.input='';u.screen='map'
                 except ValueError as exc:u.notice(str(exc))
             elif len(key)==1 and key in '0123456789.,-+ ' and len(self.input)<50:self.input+=key
@@ -138,8 +142,8 @@ class MapUI:
             return
         if key=='tab':u.switch_tab(4);return
         if key=='escape':u.switch_tab(0);return
-        if key in ('a','A'):self.saved_centre=True;self.zoom=None;return
-        if key in ('g','G'):self.saved_centre=False;self.zoom=None;return
+        if key in ('a','A'):self.saved_centre=True;self.manual_centre=False;self.zoom=None;return
+        if key in ('g','G'):self.saved_centre=False;self.manual_centre=False;self.zoom=None;return
         if key in ('d','D'):u.offline_map_ui.open();return
         if key in ('v','V'):
             u.store.set('map_layer','radar' if u.store.get('map_layer','radar')=='street' else 'street');return
@@ -167,9 +171,9 @@ class MapUI:
                 selected=i==self.share_choice;d.rounded_rectangle((x,117,x+145,146),4,fill=SELECT if selected else PANEL,outline=ACCENT if selected else PANEL);text(x+49,124,label,ACCENT if selected else TEXT,11,selected)
             text(8,157,'Tab choose   Enter select   Esc cancel',MUTED,9);return img
         if u.screen=='map_position':
-            text(10,29,'Manual fallback position',size=14,bold=True)
+            text(10,29,'Manual map centre',size=14,bold=True)
             text(10,58,'Latitude, longitude · decimal degrees',MUTED,10)
-            text(10,78,'Used without GPS. Blank clears it.',MUTED,10)
+            text(10,78,'G resumes GPS. Blank clears it.',MUTED,10)
             d.rounded_rectangle((8,101,311,129),4,fill=SELECT);text(14,107,self.input+'|',ACCENT,11,width=293)
             text(8,157,'Enter save   Esc cancel · Never broadcast',MUTED,9);u.draw_notice(img);return img
         centre,status,dots,scale=self.model()

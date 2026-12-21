@@ -57,7 +57,9 @@ class OfflineTests(unittest.IsolatedAsyncioTestCase):
  async def test_success_atomic_persistent_save_and_no_network_when_reopened(self):
   before=list(self.store.db.execute('SELECT * FROM chats'))
   with patch('meshcore_zero.offline_maps.download',return_value=convert(fixture(),CENTRE,5)) as request:
+   self.ui.map_ui.zoom=12;self.ui.map_ui.saved_centre=False
    self.maps.start(CENTRE,5,True);await self.maps.task
+   self.assertTrue(self.ui.map_ui.saved_centre);self.assertIsNone(self.ui.map_ui.zoom)
    self.assertEqual(self.maps.state,'done');self.assertEqual(self.store.get('map_layer'),'street')
    fresh=OfflineMaps(self.ui);self.assertEqual(fresh.load()['centre'],list(CENTRE));fresh.load();self.ui.switch_tab(3);self.ui.render();request.assert_called_once()
   self.assertEqual(list(self.store.db.execute('SELECT * FROM chats')),before);self.assertEqual(self.maps.path.stat().st_mode&0o777,0o600)
@@ -104,6 +106,10 @@ class OfflineTests(unittest.IsolatedAsyncioTestCase):
   self.save();self.store.set('map_layer','street');self.ui.screen='map';self.ui.render()
   await self.ui.key('v');self.assertEqual(self.store.get('map_layer'),'radar');self.assertEqual(self.store.get('map_position'),'55.950000,-3.190000')
   await self.ui.activate_setting('offline_maps');self.assertEqual(self.ui.screen,'offline_maps');self.ui.render()
+  self.ui.screen='map';self.ui.map_ui.saved_centre=True
+  await self.ui.key('m');self.ui.map_ui.input='56,-4';await self.ui.key('enter')
+  self.assertEqual(self.ui.map_ui.centre(),((56,-4),'Manual'))
+  self.assertFalse(self.ui.map_ui.saved_centre)
  @unittest.skipUnless(shutil.which("node"),"Node.js is only needed for the browser geometry test")
  def test_web_projection_matches_native_and_handles_dateline(self):
   root=Path(__file__).resolve().parents[1];p=subprocess.run(['node',str(root/'tests/map_geometry_dom.js'),str(root/'meshcore_zero/web_static/map.js')],capture_output=True,text=True)
