@@ -26,6 +26,7 @@ class LinuxTests(unittest.IsolatedAsyncioTestCase):
         with patch('meshcore_zero.desktop.shutil.which',return_value='/usr/bin/chromium'):
             cmd=browser_command('http://127.0.0.1:1234',Path(self.tmp.name))
         self.assertNotIn('--no-sandbox',cmd)
+        self.assertIn('--start-maximized',cmd)
         self.assertIn('--user-data-dir='+self.tmp.name+'/browser',cmd)
         self.assertEqual(data_directory().name,'meshcore-zero-linux')
     async def test_busy_radio_is_refused_without_stopping_other_services(self):

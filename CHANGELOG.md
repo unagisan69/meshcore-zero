@@ -1,5 +1,10 @@
 # Changelog
 
+## Linux preview 2 — Unreleased
+
+- Open the Linux desktop window maximized and give it a stable window class for launcher integration. Verify the packaged desktop launcher and maximized rendering on the uConsole.
+- Verify GPSD receiver communication; the live receiver had no visible satellites or position fix during this check, so location-advert delivery remains unverified.
+
 ## Linux preview 1 — Unreleased
 
 - Add a separate Linux desktop host using the shared responsive web interface and a dedicated data directory. Keep paired LAN browser access available alongside the local app window.

@@ -17,7 +17,7 @@ def browser_command(url,directory):
     if not browser:raise RuntimeError('Install Chromium to open the desktop window, or use --headless')
     return [browser,'--app='+url,'--user-data-dir='+str(directory/'browser'),
         '--no-first-run','--password-store=basic','--disable-sync','--disable-background-mode','--disable-extensions',
-        '--window-size=1200,680','--ozone-platform-hint=auto']
+        '--start-maximized','--class=meshcore-zero-linux','--ozone-platform-hint=auto']
 
 async def run(args):
     from .store import Store

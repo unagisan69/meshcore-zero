@@ -13,7 +13,7 @@ def main():
     if platform.machine() not in ('aarch64','arm64') or sys.version_info[:2]!=(3,13) or sys.platform!='linux':
         raise SystemExit('Build on ARM64 Debian 13 / Python 3.13')
     from_version=(ROOT/'meshcore_zero/__init__.py').read_text().split('__version__ = "')[1].split('"')[0]
-    version=from_version+'+linux1'
+    version=from_version+'+linux2'
     stage=ROOT/'build/linux-stage';runtime=ROOT/'build/linux-runtime'
     if not (runtime/'.complete').exists():
         if runtime.exists():shutil.rmtree(runtime)
@@ -35,6 +35,7 @@ Comment=Standalone MeshCore for uConsole AIO v2
 Exec=meshcore-zero-linux
 Icon=meshcore-zero-linux
 Terminal=false
+StartupWMClass=meshcore-zero-linux
 Categories=Network;HamRadio;
 ''')
     icon=stage/'usr/share/icons/hicolor/512x512/apps/meshcore-zero-linux.png';icon.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(ROOT/'packaging/icon.png',icon)

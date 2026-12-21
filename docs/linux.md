@@ -4,7 +4,7 @@ This port runs the MeshCore engine directly on the HackerGadgets uConsole AIO v2
 
 ## Desktop and web access
 
-Launch **MeshCore Zero Linux** from the desktop applications menu, or run `meshcore-zero-linux`. The window supports channels, DMs, replies, nodes, repeater tools, signal statistics, map and radio/custom-profile settings. Normal keyboard text entry and mouse/trackball interaction work through the desktop window.
+Launch **MeshCore Zero Linux** from the desktop applications menu, or run `meshcore-zero-linux`. The window opens maximized. It can also be pinned to the desktop panel launcher. The window supports channels, DMs, replies, nodes, repeater tools, signal statistics, map and radio/custom-profile settings. Normal keyboard text entry and mouse/trackball interaction work through the desktop window.
 
 In the window's **Settings → Web interface**, **Network access** enables or disables the network listener. Network access requires browser pairing. Choose **Pair a browser**, open the displayed device URL (default port 8470) on a trusted local network, and enter the temporary code. Browser sessions use the same database as the desktop. The desktop's private loopback listener does not require pairing, and pairing controls are never served to network browsers. HTTP is not encrypted; use a trusted LAN or SSH tunnel.
 
