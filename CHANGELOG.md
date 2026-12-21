@@ -1,6 +1,8 @@
 # Changelog
 
-## 1.0.10 — Unreleased
+## 1.0.10 — 2026-12-21
+
+- Prepare GitHub v1.0.10, Linux/uConsole preview 4 and the Cardputer app-store update. Refresh public download links and store feature descriptions.
 
 - Fix downloading after panning: use the visible viewport centre instead of the old GPS/manual/map origin. Automatically centre and zoom to a newly saved area in both interfaces, and ignore out-of-order web map responses.
 

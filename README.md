@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://cardputer.cc/#/apps/MCZR">Cardputer app store · MCZR</a> ·
-  <a href="https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.9-preview.3">Linux / uConsole preview</a> ·
+  <a href="https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.10-preview.4">Linux / uConsole preview</a> ·
   <a href="https://github.com/unagisan69/meshcore-zero/releases">Releases</a> ·
   <a href="docs/user-guide.md">User guide</a> ·
   <a href="https://github.com/unagisan69/meshcore-zero/issues">Get help</a> ·
@@ -25,7 +25,7 @@ without a phone, companion radio, or internet connection.
 > **New: Linux / uConsole support.** The first public Linux preview includes a
 > maximized desktop window, direct AIO v2 radio access, and a paired web client
 > you can use from another computer or phone. Targets **ARM64 Debian 13 / Python
-> 3.13**, tested on uConsole CM4. [Download the Linux preview](https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.9-preview.3)
+> 3.13**, tested on uConsole CM4. [Download the Linux preview](https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.10-preview.4)
 > or read the [Linux setup guide](docs/linux.md).
 
 **Jump to:** [Screenshots](#screenshots) · [Install](#install) ·
@@ -106,13 +106,13 @@ hasn’t appeared. Updates preserve your identity, channels, and message history
 
 ### Linux / uConsole AIO v2
 
-Download the [Linux preview package](https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.9-preview.3) on an **ARM64 Debian 13 / Python 3.13**
+Download the [Linux preview package](https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.10-preview.4) on an **ARM64 Debian 13 / Python 3.13**
 uConsole with the **HackerGadgets AIO v2 SX1262**. Install this Linux package
 separately from the Cardputer package:
 
 ```sh
 mkdir -p "$HOME/.cache/meshcore-zero-linux"
-curl -fL https://github.com/unagisan69/meshcore-zero/releases/download/linux-v1.0.9-preview.3/meshcore-zero-linux_1.0.9%2Blinux3_arm64.deb \
+curl -fL https://github.com/unagisan69/meshcore-zero/releases/download/linux-v1.0.10-preview.4/meshcore-zero-linux_1.0.10%2Blinux4_arm64.deb \
   -o "$HOME/.cache/meshcore-zero-linux/meshcore-zero-linux.deb"
 sudo apt install "$HOME/.cache/meshcore-zero-linux/meshcore-zero-linux.deb"
 ```
