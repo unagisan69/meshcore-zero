@@ -2,6 +2,7 @@
 
 ## Linux preview 2 — First public Linux/uConsole release
 
+- Publish `linux-v1.0.8-preview.2` as a separate GitHub prerelease with the ARM64 Linux package and SHA256SUMS. Verify its 68 application files match the tested uConsole installation, scan the package for private build details, and confirm the stable release remains v1.0.8.
 - Announce Linux/uConsole support in the README, publish a separate Linux preview download and installation guide, and retain the stable Cardputer update channel. Remove build-machine paths from the bundled helper shebang.
 - Open the Linux desktop window maximized and give it a stable window class for launcher integration. Verify the packaged desktop launcher and maximized rendering on the uConsole.
 - Verify GPSD receiver communication; the live receiver had no visible satellites or position fix during this check, so location-advert delivery remains unverified.
