@@ -68,6 +68,13 @@ class SignalLog:
         self.packets.append({'id': self.serial, 'time': time.time(), 'type': TYPES.get(kind, 'Other'),
                              'hops': packet.get_path_hash_count() if kind != 9 else None,
                              'size': size, 'rssi': rssi, 'snr': snr})
+        # Only public routing metadata: never retain encrypted payloads or keys.
+        try:
+            route = packet.get_route_type()
+            self.packets[-1].update(route='Flood' if route in (0, 1) else 'Direct',
+                path=[bytes(h).hex() for h in packet.get_path_hashes()] if kind != 9 and route in (0, 1) else [])
+        except (AttributeError, TypeError, ValueError):
+            self.packets[-1].update(route='Unknown', path=[])
         self.minute()[0] += 1
         spot = self.spots[-1]
         spot.packets += 1

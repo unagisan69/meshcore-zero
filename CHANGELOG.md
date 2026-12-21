@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.11 — Unreleased
+
+- Add Traffic to the web client and Linux/uConsole desktop frontend: live received packet types, routing, hop counts, relay hashes, size, RSSI and SNR. Include pause/resume, type and text filters, and local clear. Retain at most 500 receptions in memory, poll incrementally, and keep encrypted payloads and credentials out of the feed.
+- Pass 315 regression tests, build/install the Linux package through its desktop entry, inspect actual maximized uConsole rendering, and verify live reception from a separate device on #testing plus pause/resume and filters in Chrome.
+
 ## 1.0.10 — 2026-12-21
 
 - Publish GitHub v1.0.10, Linux/uConsole preview 4 and the Cardputer app-store update (submission #1841). Verify both live store registries list 1.0.10 with the tested package checksum, and verify the in-app updater finds the new GitHub release. Refresh public download links and store feature descriptions.

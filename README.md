@@ -62,6 +62,8 @@ desktop or phone browser. The Linux app uses the same interface in its desktop w
 
 <p align="center"><img src="screenshots/web-mobile.jpg" width="280" alt="Mobile web client with compact toolbar and emoji picker"></p>
 
+**Traffic** shows a live, filterable stream of all valid MeshCore packets received by the radio, including encrypted traffic for other nodes. See packet types, flood/direct routing, relay hashes, hop counts and signal readings; pause or clear the view. The latest 500 receptions stay in memory only. Available in the paired web client and the Linux/uConsole desktop app.
+
 [Set up browser access and pairing →](docs/user-guide.md#browser-client)
 
 ## Install

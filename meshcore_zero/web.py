@@ -29,6 +29,7 @@ TIMEOUT = 10
 STATIC = {
     '/': ('index.html', 'text/html; charset=utf-8'),
     '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
+    '/traffic.js': ('traffic.js', 'text/javascript; charset=utf-8'),
     '/signal.js': ('signal.js', 'text/javascript; charset=utf-8'),
     '/start.js': ('start.js', 'text/javascript; charset=utf-8'),
     '/map.js': ('map.js', 'text/javascript; charset=utf-8'),
@@ -257,6 +258,12 @@ class WebServer:
             return self.repeaters.result
         if path == '/api/nodes':
             return {'nodes': self.nodes()}
+        if path == '/api/traffic':
+            try: since = max(0, int(query.get('since', ['0'])[0]))
+            except (ValueError, TypeError): raise HTTPError(400, 'Invalid traffic cursor')
+            log = self.ui.backend.signal
+            fields = ('id', 'time', 'type', 'route', 'path', 'hops', 'size', 'rssi', 'snr')
+            return {'latest': log.serial, 'packets': [{k: p.get(k) for k in fields} for p in log.packets if since > log.serial or p['id'] > since]}
         if path == '/api/signal':
             return self.ui.backend.signal.snapshot(self.ui.backend)
         if path == '/api/map':
