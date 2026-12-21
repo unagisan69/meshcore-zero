@@ -129,3 +129,9 @@ main{position:relative}#emoji-toggle{font-size:23px;padding:4px 8px;flex:none}#e
 
 .node-share-qr{image-rendering:pixelated;max-width:100%;height:auto}
 .node-share-link{display:block;width:100%;max-width:48rem;min-height:5rem;margin-bottom:.5rem;overflow-wrap:anywhere}
+
+.street-water{fill:#1f3b4a;stroke:#355766;stroke-width:1}.street-river{fill:none;stroke:#355766;stroke-width:2}.street-road{fill:none;stroke:#34424d;stroke-width:1.5}.street-major{fill:none;stroke:#617073;stroke-width:3}.street-place{fill:#95a9b2;font-size:12px}#offline-map-controls{padding:.6rem;background:var(--panel,#1b252d);border-radius:.5rem}#map-attribution{font-size:.75rem}#map-node-picker{max-width:100%}
+
+.street-coastline{fill:none;stroke:#5b8a9b;stroke-width:1.5}
+
+.street-water-outline{fill:none;stroke:#355766;stroke-width:1}

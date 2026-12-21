@@ -40,52 +40,70 @@ def age_text(seconds):
     if seconds<86400:return f'{seconds//3600:.0f}h ago'
     return f'{seconds//86400:.0f}d ago'
 
-def has_position(node):
-    point=position(node.get('gps_lat'),node.get('gps_lon'))
-    if point is None:return None
+def position_report(node):
+    """Use coordinates and report time from the same saved advert, never RSSI."""
     raw=node.get('last_advert_packet')
     if raw:
         try:
+            import struct
             from openhop_core.protocol import Packet
             packet=Packet()
-            if not packet.read_from(bytes.fromhex(raw)):return None
+            if not packet.read_from(bytes.fromhex(raw)):return None,None,'Advertised'
             payload=packet.get_payload()
-            if packet.get_payload_type()!=4 or len(payload)<109 or not payload[100]&0x10:return None
-        except (ValueError,TypeError,IndexError):return None
-    elif point==(0.0,0.0):return None  # Legacy default coordinates are not a location report.
-    return point
+            if (packet.get_payload_type()!=4 or len(payload)<109 or not payload[100]&0x10 or
+                node.get('public_key') and bytes(payload[:32]).hex()!=node['public_key'].lower()):return None,None,'Advertised'
+            lat,lon=struct.unpack_from('<ii',payload,101)
+            return position(lat/1000000,lon/1000000),struct.unpack_from('<I',payload,32)[0],'Advertised'
+        except (ValueError,TypeError,IndexError,AttributeError):return None,None,'Advertised'
+    point=position(node.get('gps_lat'),node.get('gps_lon'))
+    if point==(0.0,0.0):point=None  # Legacy default is not a location report.
+    return point,node.get('last_advert_timestamp',node.get('map_position_at',0)),'Saved position'
+
+def has_position(node):return position_report(node)[0]
+
+def report_age(timestamp,now=None):
+    now=time.time() if now is None else now
+    try:
+        stamp=float(timestamp)
+        return max(0,now-stamp) if math.isfinite(stamp) and 0<stamp<=now+300 else None
+    except (ValueError,TypeError,OverflowError):return None
 
 class MapUI:
-    def __init__(self,ui):self.ui=ui;self.zoom=None;self.scale_index=5;self.selected_key=None;self.state='radar';self.input='';self.share_choice=1
+    def __init__(self,ui):self.ui=ui;self.zoom=None;self.scale_index=5;self.selected_key=None;self.state='radar';self.input='';self.share_choice=1;self.saved_centre=False;self.manual_centre=False;self.street_cache=None
     def render_key(self):
         active=self.ui.screen in ('map','map_position','map_details','gps_sharing')
-        return (self.zoom,self.selected_key,self.state,self.input,self.share_choice,self.ui.gps.revision() if active else None,int(time.time())//60 if active else None)
+        return (self.saved_centre,self.manual_centre,self.zoom,self.selected_key,self.state,self.input,self.share_choice,self.ui.gps.revision() if active else None,int(time.time())//60 if active else None)
     def centre(self):
+        maps=getattr(self.ui,'offline_maps',None);pack=maps.load() if maps else None
+        if self.saved_centre and pack:return tuple(pack['centre']),'Saved map centre'
+        try:manual=manual_position(self.ui.store.get('map_position',''))
+        except ValueError:manual=None
+        if self.manual_centre and manual:return manual,'Manual'
         fix=self.ui.gps.fresh()
         if fix:return (fix.latitude,fix.longitude),'GPSD fix' if self.ui.gps.source=='GPSD' else 'GPS fix'
         last=self.ui.gps.parser.last_fix
         if last and 0<=time.monotonic()-last.updated<=LAST_FIX_SECONDS:return (last.latitude,last.longitude),'Last GPS'
         try:manual=manual_position(self.ui.store.get('map_position',''))
         except ValueError:manual=None
-        return (manual,'Manual') if manual else (None,self.ui.gps.status)
+        if manual:return manual,'Manual'
+        maps=getattr(self.ui,'offline_maps',None);pack=maps.load() if maps else None
+        return (tuple(pack['centre']),'Saved map centre') if pack else (None,self.ui.gps.status)
     def dots(self,centre):
         result=[]
         own=self.ui.backend.engine.get_public_key().hex() if self.ui.backend and self.ui.backend.engine else None
         # CompanionRadio exposes identity through get_public_key(). Never derive/store GPS in the identity database.
         for node in self.ui.nodes():
-            point=has_position(node)
+            point,timestamp,source=position_report(node)
             if point is None or node.get('public_key')==own:continue
             distance,bearing=distance_bearing(centre,point)
-            timestamp=node.get('map_position_at',node.get('last_advert_timestamp',0))
-            try:
-                stamp=float(timestamp);age=max(0,time.time()-stamp) if math.isfinite(stamp) and 0<stamp<=time.time()+300 else None
-            except (ValueError,TypeError,OverflowError):age=None
-            result.append({'node':node,'distance':distance,'bearing':bearing,'age':age,'stale':age is None or age>STALE_SECONDS})
+            age=report_age(timestamp)
+            result.append({'node':node,'position':point,'position_source':source,'distance':distance,'bearing':bearing,'age':age,'stale':age is None or age>STALE_SECONDS})
         return sorted(result,key=lambda p:(p['distance'],p['node'].get('public_key','')))
     def model(self):
         centre,status=self.centre();dots=self.dots(centre) if centre else []
         if self.zoom is None:
-            farthest=max((p['distance'] for p in dots),default=5000)
+            pack=self.ui.offline_maps.load()
+            farthest=pack['radius_km']*1000 if pack and self.ui.store.get('map_layer','radar')=='street' else max((p['distance'] for p in dots),default=5000)
             self.scale_index=next((i for i,s in enumerate(SCALES) if s>=farthest),len(SCALES)-1)
         else:self.scale_index=self.zoom
         if dots and not any(p['node']['public_key']==self.selected_key for p in dots):self.selected_key=dots[0]['node']['public_key']
@@ -113,6 +131,7 @@ class MapUI:
                 try:
                     point=manual_position(self.input)
                     u.store.set('map_position',f'{point[0]:.6f},{point[1]:.6f}' if point else '')
+                    self.saved_centre=False;self.manual_centre=bool(point);self.zoom=None
                     self.input='';u.screen='map'
                 except ValueError as exc:u.notice(str(exc))
             elif len(key)==1 and key in '0123456789.,-+ ' and len(self.input)<50:self.input+=key
@@ -123,6 +142,11 @@ class MapUI:
             return
         if key=='tab':u.switch_tab(4);return
         if key=='escape':u.switch_tab(0);return
+        if key in ('a','A'):self.saved_centre=True;self.manual_centre=False;self.zoom=None;return
+        if key in ('g','G'):self.saved_centre=False;self.manual_centre=False;self.zoom=None;return
+        if key in ('d','D'):u.offline_map_ui.open();return
+        if key in ('v','V'):
+            u.store.set('map_layer','radar' if u.store.get('map_layer','radar')=='street' else 'street');return
         _,_,dots,_=self.model()
         if key in ('up','+','='):self.zoom=max(0,self.scale_index-1)
         elif key in ('down','-','_'):self.zoom=min(len(SCALES)-1,self.scale_index+1)
@@ -147,9 +171,9 @@ class MapUI:
                 selected=i==self.share_choice;d.rounded_rectangle((x,117,x+145,146),4,fill=SELECT if selected else PANEL,outline=ACCENT if selected else PANEL);text(x+49,124,label,ACCENT if selected else TEXT,11,selected)
             text(8,157,'Tab choose   Enter select   Esc cancel',MUTED,9);return img
         if u.screen=='map_position':
-            text(10,29,'Manual fallback position',size=14,bold=True)
+            text(10,29,'Manual map centre',size=14,bold=True)
             text(10,58,'Latitude, longitude · decimal degrees',MUTED,10)
-            text(10,78,'Used without GPS. Blank clears it.',MUTED,10)
+            text(10,78,'G resumes GPS. Blank clears it.',MUTED,10)
             d.rounded_rectangle((8,101,311,129),4,fill=SELECT);text(14,107,self.input+'|',ACCENT,11,width=293)
             text(8,157,'Enter save   Esc cancel · Never broadcast',MUTED,9);u.draw_notice(img);return img
         centre,status,dots,scale=self.model()
@@ -159,20 +183,28 @@ class MapUI:
                 node=chosen['node'];kind={1:'Chat node',2:'Repeater',3:'Room server'}.get(node.get('adv_type'),'Node')
                 text(9,27,node.get('name') or node['public_key'][:10],ACCENT,13,True)
                 text(9,49,kind+' · '+distance_text(chosen['distance'])+f" · {chosen['bearing']:.0f}°",size=11)
-                point=has_position(node);text(9,68,f'{point[0]:.5f}, {point[1]:.5f}',MUTED,10)
+                point,timestamp,source=position_report(node);text(9,68,f'{point[0]:.5f}, {point[1]:.5f}',MUTED,10)
                 heard=node.get('map_heard_at');age=max(0,time.time()-heard) if isinstance(heard,(int,float)) else None
                 text(9,87,'Advert heard: '+age_text(age),size=10)
-                text(9,104,'Position: '+age_text(chosen['age'])+(' · older report' if chosen['stale'] else ''),MUTED,10)
+                text(9,104,'Position report: '+age_text(chosen['age']),MUTED,10)
                 rssi=node.get('map_rssi');snr=node.get('map_snr')
                 rx=(f'{rssi:g} dBm / {snr:g} dB' if isinstance(rssi,(int,float)) and isinstance(snr,(int,float)) else 'unavailable')
                 text(9,121,'Advert RX: '+rx,MUTED,10)
-                text(9,138,'RX describes the last radio leg, possibly a relay.',MUTED,8)
+                text(9,138,'Advertised location · precision not reported',MUTED,8)
             else:text(10,62,'Position no longer available',MUTED,12)
             text(8,157,'Enter / Esc map   Tab Settings',MUTED,9);return img
         cx,cy,r=160,89,60
-        for radius in (r,r//2):d.ellipse((cx-radius,cy-radius,cx+radius,cy+radius),outline='#294354')
+        pack=u.offline_maps.load();street=u.store.get('map_layer','radar')=='street' and pack and centre and abs(centre[0])<=85
+        if street:
+            from .street_render import draw_streets
+            cache_key=(u.offline_maps.stamp,tuple(centre),scale)
+            if not self.street_cache or self.street_cache[0]!=cache_key:
+                layer=Image.new('RGB',(320,170),BG);draw_streets(layer,pack,centre,scale,lambda x,y,s,c,size,bold,width:u.text.draw(layer,(x,y),s,c,size,bold,width=width))
+                self.street_cache=(cache_key,layer.crop((0,22,320,152)))
+            img.paste(self.street_cache[1],(0,22));d=ImageDraw.Draw(img)
+        for radius in (() if street else (r,r//2)):d.ellipse((cx-radius,cy-radius,cx+radius,cy+radius),outline='#294354')
         text(cx-3,24,'N',MUTED,9)
-        text(7,25,distance_text(scale),MUTED,9);text(7,37,distance_text(scale/2)+' inner',MUTED,9)
+        text(7,25,distance_text(scale),MUTED,9);text(7,37,'Street map' if street else distance_text(scale/2)+' inner',MUTED,9)
         sats=u.gps.parser.satellites
         status_text=(f'GPS · {sats} sats' if sats is not None else status) if status=='GPS fix' else status
         if status=='Waiting for GPS' and sats is not None:status_text=f'{sats} sats · no fix'
@@ -183,7 +215,16 @@ class MapUI:
         if centre:
             plotted=[]
             for p in sorted(dots,key=lambda p:-p['distance']):
-                outside=p['distance']>scale;radius=min(p['distance']/scale,1.04)*r;rad=math.radians(p['bearing']);x=round(cx+math.sin(rad)*radius);y=round(cy-math.cos(rad)*radius)
+                outside=p['distance']>scale
+                if street:
+                    from .map_geometry import mercator
+                    try:dx,dy=mercator(centre,p['position'])
+                    except ValueError:continue
+                    x=round(cx+dx/scale*r);y=round(cy+dy/scale*r)
+                    if not 4<=x<=315 or not 24<=y<=146:continue
+                    outside=False
+                else:
+                    radius=min(p['distance']/scale,1.04)*r;rad=math.radians(p['bearing']);x=round(cx+math.sin(rad)*radius);y=round(cy-math.cos(rad)*radius)
                 kind=p['node'].get('adv_type');color=MUTED if outside or p['stale'] else {1:'#75c8fa',2:'#ffbd72',3:'#c6a0f6'}.get(kind,ACCENT)
                 if outside:d.ellipse((x-1,y-1,x+1,y+1),fill=color)
                 elif p['stale']:d.ellipse((x-2,y-2,x+2,y+2),outline=color)
@@ -201,11 +242,18 @@ class MapUI:
                     lx=max(4,min(315-width,lx));ly=max(24,min(140,ly));box=(lx-1,ly-1,lx+width+1,ly+11)
                     if any(box[0]<b[2] and box[2]>b[0] and box[1]<b[3] and box[3]>b[1] for b in boxes):continue
                     d.rectangle(box,fill=BG);text(lx,ly,name,color,9,p is chosen,width=width);boxes.append(box);break
-            d.polygon(((cx,cy-4),(cx-3,cy+3),(cx+3,cy+3)),fill=ACCENT,outline=TEXT)
-            count=sum(p['distance']<=scale for p in dots);text(7,139,f'{count}/{len(dots)} in range',MUTED,8,width=95)
+            if status=='Saved map centre':d.line((cx-3,cy,cx+3,cy),fill=ACCENT);d.line((cx,cy-3,cx,cy+3),fill=ACCENT)
+            else:d.polygon(((cx,cy-4),(cx-3,cy+3),(cx+3,cy+3)),fill=ACCENT,outline=TEXT)
+            count=sum(p['distance']<=scale for p in dots)
+            if street:text(236,139,f'{len(plotted)} nodes',MUTED,8,width=80)
+            else:text(7,139,f'{count}/{len(dots)} in range',MUTED,8,width=95)
             if not dots:text(7,124,'No other positions yet',MUTED,9,width=110)
         else:
             text(102,76,'No position yet',MUTED,11,width=125)
             text(102,94,'GPS or M for manual',MUTED,9,width=125)
-        text(6,157,'↑↓ zoom  0 auto  ←→ node  Enter info  M pos',MUTED,9)
+        if street:
+            from .map_geometry import contains
+            text(6,145,'© OpenStreetMap contributors'+(' · outside' if not contains(pack['bounds'],centre) else ''),MUTED,8)
+        elif u.store.get('map_layer','radar')=='street':text(7,147,'No saved street map · D download',MUTED,8)
+        text(6,156,'↑↓ zoom  ←→ node  Enter  V view  D map  A area',MUTED,8)
         u.draw_notice(img);return img

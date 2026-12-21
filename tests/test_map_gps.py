@@ -94,7 +94,8 @@ class MapTests(unittest.IsolatedAsyncioTestCase):
         await u.key('enter');self.assertEqual(u.screen,'map_details');u.render()
         await u.key('escape');self.assertEqual(u.screen,'map')
         await u.key('tab');self.assertEqual(u.screen,'settings')
-        # A current fix takes priority; a lost old fix falls back to manual.
+        # Explicit manual centring persists until G resumes GPS following.
+        u.screen='map';await u.key('g')
         u.gps.parser.feed(sentence('GNGGA,123519,4807.038,N,01131.000,E,1,08,0.9,0,M,0,M,,'))
         self.assertEqual(u.map_ui.centre()[1],'GPS fix')
         u.gps.parser.fix=None;self.assertEqual(u.map_ui.centre()[1],'Last GPS')

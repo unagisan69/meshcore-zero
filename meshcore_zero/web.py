@@ -242,6 +242,8 @@ class WebServer:
         return body
 
     def get(self, path, query):
+        if path == '/api/map/offline':return self.ui.offline_maps.snapshot()
+        if path == '/api/map/streets':return self.ui.offline_maps.load() or {'features':[]}
         if path == '/api/node-action':
             from .node_actions import controller
             return dict(controller(self.ui.backend).result)
@@ -291,13 +293,17 @@ class WebServer:
         return [{**{k:n.get(k) for k in fields},'saved_password':n.get('public_key') in saved} for n in self.ui.nodes()]
 
     def map(self,mode='auto'):
-        if mode not in ('auto','gps','manual'):raise ValueError('Unknown map centre mode')
+        from .map_ui import report_age
+        if mode not in ('auto','gps','manual','saved'):raise ValueError('Unknown map centre mode')
         centre, source = self.ui.map_ui.centre()
         gps=getattr(self.ui,'gps',None)
         if mode=='gps':
             fix=gps.fresh() if gps else None
             centre=(fix.latitude,fix.longitude) if fix else None
             source='Device GPS' if fix else ('Device GPS · '+gps.status if gps else 'Device GPS unavailable')
+        elif mode=='saved':
+            pack=self.ui.offline_maps.load()
+            centre=pack['centre'] if pack else None;source='Saved map centre'
         elif mode=='manual':
             from .map_ui import manual_position
             centre=manual_position(self.store.get('map_position',''));source='Manual'
@@ -308,10 +314,12 @@ class WebServer:
             node = dot['node']
             rssi = node.get('map_rssi')
             nodes.append({'key': node['public_key'], 'name': node.get('name') or node['public_key'][:8],
-                          'type': node.get('adv_type'), 'lat': float(node['gps_lat']), 'lon': float(node['gps_lon']),
+                          'type': node.get('adv_type'), 'lat': dot['position'][0], 'lon': dot['position'][1],
                           'rssi': rssi if isinstance(rssi, (int, float)) else None,
-                          'age': dot['age'], 'stale': dot['stale']})
-        return {'centre': centre, 'source': source, 'nodes': nodes, 'total': len(self.ui.nodes())}
+                          'age': dot['age'], 'stale': dot['stale'], 'position_source':dot['position_source'],
+                          'heard_age':report_age(node.get('map_heard_at'))})
+        return {'centre': centre, 'source': source, 'centre_is_position':source!='Saved map centre','nodes': nodes, 'total': len(self.ui.nodes()),
+            'layer':self.store.get('map_layer','radar'),'offline':self.ui.offline_maps.snapshot() if hasattr(self.ui,'offline_maps') else None}
 
     def chat(self, body):
         cid = body.get('chat')
@@ -323,6 +331,12 @@ class WebServer:
         return dict(row)
 
     async def post(self, path, body):
+        if path == '/api/map/offline':return 202,self.ui.offline_maps.start(body.get('centre'),body.get('radius'),body.get('confirm') is True,body.get('provider'))
+        if path == '/api/map/offline/cancel':return 200,self.ui.offline_maps.stop()
+        if path == '/api/map/offline/delete':return 200,self.ui.offline_maps.remove(body.get('confirm') is True)
+        if path == '/api/map/layer':
+            if body.get('layer') not in ('street','radar'):raise ValueError('Choose Radar or Street map')
+            self.store.set('map_layer',body['layer']);return 200,{'layer':body['layer']}
         if path == '/api/node-action':
             from .node_actions import controller
             return 202,controller(self.ui.backend).start(body.get('key'),body.get('action'),confirm=body.get('confirm') is True)

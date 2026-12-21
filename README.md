@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://cardputer.cc/#/apps/MCZR">Cardputer app store · MCZR</a> ·
-  <a href="https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.9-preview.3">Linux / uConsole preview</a> ·
+  <a href="https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.10-preview.4">Linux / uConsole preview</a> ·
   <a href="https://github.com/unagisan69/meshcore-zero/releases">Releases</a> ·
   <a href="docs/user-guide.md">User guide</a> ·
   <a href="https://github.com/unagisan69/meshcore-zero/issues">Get help</a> ·
@@ -25,7 +25,7 @@ without a phone, companion radio, or internet connection.
 > **New: Linux / uConsole support.** The first public Linux preview includes a
 > maximized desktop window, direct AIO v2 radio access, and a paired web client
 > you can use from another computer or phone. Targets **ARM64 Debian 13 / Python
-> 3.13**, tested on uConsole CM4. [Download the Linux preview](https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.9-preview.3)
+> 3.13**, tested on uConsole CM4. [Download the Linux preview](https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.10-preview.4)
 > or read the [Linux setup guide](docs/linux.md).
 
 **Jump to:** [Screenshots](#screenshots) · [Install](#install) ·
@@ -106,13 +106,13 @@ hasn’t appeared. Updates preserve your identity, channels, and message history
 
 ### Linux / uConsole AIO v2
 
-Download the [Linux preview package](https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.9-preview.3) on an **ARM64 Debian 13 / Python 3.13**
+Download the [Linux preview package](https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.10-preview.4) on an **ARM64 Debian 13 / Python 3.13**
 uConsole with the **HackerGadgets AIO v2 SX1262**. Install this Linux package
 separately from the Cardputer package:
 
 ```sh
 mkdir -p "$HOME/.cache/meshcore-zero-linux"
-curl -fL https://github.com/unagisan69/meshcore-zero/releases/download/linux-v1.0.9-preview.3/meshcore-zero-linux_1.0.9%2Blinux3_arm64.deb \
+curl -fL https://github.com/unagisan69/meshcore-zero/releases/download/linux-v1.0.10-preview.4/meshcore-zero-linux_1.0.10%2Blinux4_arm64.deb \
   -o "$HOME/.cache/meshcore-zero-linux/meshcore-zero-linux.deb"
 sudo apt install "$HOME/.cache/meshcore-zero-linux/meshcore-zero-linux.deb"
 ```
@@ -188,6 +188,50 @@ choice, off by default; it is not enabled automatically on the next launch.
 
 [Full controls and everyday use →](docs/user-guide.md#everyday-use)
 
+## Offline maps
+
+In **Map**, choose **Street map** in the browser, or press **V** on the device
+to switch between Street and Radar. Open **Offline maps** in the browser,
+press **D** on the device map, or use **Settings → Radio & GPS → Offline maps**.
+In the web client, pan to the area you want first. Choose a **1, 5, 10 or 25 km
+radius** around the visible centre (the selected centre on the device) and
+confirm the download. When it completes, the map switches to the new saved area
+and resets its zoom. A rounded area boundary is sent to the selected Overpass provider; node names,
+keys and messages are not sent. No account or API key is required. **Auto** chooses a regional Dresel server.
+You can choose a region explicitly near coverage boundaries, or select the global
+Private.coffee source. Exactly one provider is queried per download; availability
+and map coverage depend on that provider.
+
+The lightweight map includes roads, water, coastlines and place names where
+available. One area is stored on the device at a time and survives app restarts.
+Downloads have a 16 MiB limit and require 32 MiB free storage. Dense areas may
+need a smaller radius. Progress, cancellation and removal are available; a
+failed or cancelled download keeps the previous map. Allow at least a minute
+between requests. Pan and zoom use the local extract without contacting a tile
+server. Map extracts are separate from encrypted chat/identity backups and can
+be downloaded again after restoring on another device.
+
+**Saved area** in the web client, or **A** on the device, centres on the downloaded
+area. **Use device GPS**, or **G** on the device, resumes location centring. **M** selects a manual centre on the device until
+you choose GPS or the saved area again. These
+controls do not change GPS broadcasting. A saved-area centre is labelled as a
+map centre, not as your live location. Radar remains available without a map.
+
+Node pins use the coordinates in the node’s saved advert. Position-report age
+and advert-heard age are separate: hearing an old advert does not make its
+location fresh. Old or unknown positions are hollow/muted. Reported coordinates
+can be manually configured or inaccurate; remote positioning precision is not
+reported by the advert. Nodes without valid coordinates are not plotted. The app
+does not estimate locations from signal strength
+or move overlapping pins. Use the node picker/arrow keys to select co-located
+nodes. This is a simple mesh overview, not a navigation map.
+
+Map data: [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright),
+ODbL, retrieved through [Dresel regional Overpass](https://ovp.dresel.systems/) or
+[Private.coffee global Overpass](https://overpass.private.coffee/)
+([global provider privacy policy](https://overpass.private.coffee/#privacy-policy)).
+The app does not bulk-download OpenStreetMap raster tiles.
+
 ## Node actions
 
 Select a node in **Nodes** in the device app or web client to open its actions.
@@ -212,7 +256,7 @@ advertised location. The web client also lets you select the link/key to copy.
 | **Private channels** | Join with a shared Hex or Base64 key; channel keys stay masked on entry |
 | **Channel options** | Mute notifications, set a scope override, clear history, or leave a channel |
 | **Nodes and repeaters** | Search nodes, start DMs, prioritize saved passwords, request repeater status, edit supported settings, and open Ping / Trace route / Reset path / Share contact actions |
-| **Map and GPS** | See advertised node positions on an offline radar; share local GPSD or use direct GPS/UART or a manual centre; optionally broadcast fresh fixes |
+| **Map and GPS** | See advertised node positions on radar or a downloadable offline street map; share local GPSD or use direct GPS/UART or a manual centre; optionally broadcast fresh fixes |
 | **Regional presets** | Automatically detect either supported CAP; choose community presets including Sacramento-Foothills, Scotland, Slovakia, Hungary, and experimental Japan, or create your own custom profiles |
 | **Identity and backups** | Import/export firmware-compatible identities; create and restore password-encrypted full backups |
 | **Browser client** | Searchable emoji picker; paired radio, GPS, name, display and sound settings and node announcements; compact chat with inline replies, observed hops and sender-to-DM navigation; public-key contact entry, node type sorting/filtering, encrypted repeater password saving, mobile toolbar icons, channel dialogs, repeater tools, signal charts and a wide desktop map with device GPS centering; off by default |
