@@ -347,6 +347,7 @@ class Backend:
             return ok
 
     async def close(self):
+        if hasattr(self,'node_actions'):await self.node_actions.close()
         if self.engine:
             self.persist_contacts()
             await self.engine.stop()

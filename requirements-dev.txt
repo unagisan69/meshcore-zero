@@ -1,5 +1,5 @@
 -r requirements.txt
-# QR authoring and independent decoding; not bundled in the app.
+# QR generation (also a runtime dependency) and independent test decoding.
 qrcode==8.2
 zxing-cpp==3.2.1
 # Native icon authoring from the web SVG paths; not bundled in the app.

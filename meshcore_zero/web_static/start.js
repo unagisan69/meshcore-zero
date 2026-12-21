@@ -1,5 +1,6 @@
 'use strict';
 const panels = {
+  'node-actions': {title:'Node actions',load:loadNodeAction,every:1},
   settings: {title:'Settings', load:loadSettings, every:3},
   nodes: {title: 'Nodes', load: loadNodes, every: 10},
   signal: {title: 'Signal', load: loadSignal, every: 1},

@@ -60,3 +60,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Contact QR codes use python-qrcode 8.2 (BSD-3-Clause). Its license metadata is
+retained in the bundled runtime. Source: https://github.com/lincolnloop/python-qrcode

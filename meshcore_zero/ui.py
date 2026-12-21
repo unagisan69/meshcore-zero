@@ -41,6 +41,8 @@ class UI:
         self.draft = ''
         self.drafts = {}
         self.scroll = 0
+        from .node_ui import NodeUI
+        self.node_ui=NodeUI(self)
         self.node_query='';self.node_searching=False
         from .message_actions import MessageActions
         self.message_actions=MessageActions(self)
@@ -173,7 +175,7 @@ class UI:
         """Visible model revision; idle input polling must not repaint the UI."""
         return (self.exit_hold.revision(), self.store.db.total_changes, self.screen, self.menu, self.selected,
             self.chat['id'] if self.chat else None, self.draft if include_draft else None, self.scroll,
-            self.background_ui.revision(),self.background.enabled,self.low_power_ui.revision(),self.node_query,self.node_searching,self.message_actions.render_key(),self.settings_ui.render_key(),
+            self.background_ui.revision(),self.background.enabled,self.low_power_ui.revision(),self.node_query,self.node_searching,self.node_ui.revision(),self.message_actions.render_key(),self.settings_ui.render_key(),
             self.toast if time.monotonic() < self.toast_until else '',
             self.update_state, self.update_message, len(self.password), self.battery,
             self.update_stage,self.update_done,self.update_total,
@@ -323,7 +325,7 @@ class UI:
         if self.screen=='low_power':return self.low_power_ui.state=='password'
         if self.screen=='donate':return False
         if self.screen=='nodes':return self.node_searching
-        if self.screen in ('message_actions','message_route'):return False
+        if self.screen in ('message_actions','message_route','node_actions'):return False
         if self.screen=='chat' and self.message_actions.selected is not None:return False
         if self.screen=='repeater':return self.repeater_state=='password'
         if self.screen=='repeater_settings':return self.repeater_settings.state=='edit'
@@ -437,6 +439,8 @@ class UI:
         if self.screen=='custom_profile':
             await self.custom_profile_ui.key(key)
             return
+        if self.screen=='node_actions':
+            await self.node_ui.key(key);return
         if self.screen=='web':
             await self.web_ui.key(key)
             return
@@ -564,19 +568,7 @@ class UI:
                     self.open_chat(self.store.chats()[min(self.selected,count-1)])
                 elif self.screen == 'nodes' and count:
                     node = self.visible_nodes()[min(self.selected,count-1)]
-                    if node.get('adv_type') == 2:
-                        self.repeater=node
-                        self.screen='repeater'
-                        self.repeater_state='confirm'
-                        self.repeater_choice=0
-                        self.repeater_password=''
-                        self.repeater_stats={};self.repeater_clock=None;self.repeater_error=''
-                        return
-                    if node.get('adv_type') != 1:
-                        self.notice('Choose a chat node to send a DM')
-                        return
-                    cid = self.store.dm(node['public_key'], node['name'])
-                    self.open_chat(next(c for c in self.store.chats() if c['id'] == cid))
+                    self.node_ui.open(node)
             return
         if self.screen == 'chat' and key in ('up','down'):
             self.scroll = max(0, self.scroll + (1 if key == 'up' else -1))
@@ -748,6 +740,7 @@ class UI:
         if self.screen=='backup':return self.backup_ui.draw()
         if self.screen=='protocol':return self.protocol_ui.draw()
         if self.screen=='custom_profile':return self.custom_profile_ui.draw()
+        if self.screen=='node_actions':return self.node_ui.draw()
         if self.screen=='web':return self.web_ui.draw()
         if self.screen=='channel_options':return self.channel_ui.draw()
         if self.screen=='identity':return self.identity_ui.draw()
@@ -989,7 +982,7 @@ class UI:
     def active_tab(self):
         if self.screen in ('inbox','chat','channel_options','message_actions','message_route'): return 0
         if self.screen == 'join': return 1
-        if self.screen in ('nodes','repeater','repeater_settings'): return 2
+        if self.screen in ('nodes','node_actions','repeater','repeater_settings'): return 2
         if self.screen in ('map','map_position','map_details'): return 3
         return 4
 

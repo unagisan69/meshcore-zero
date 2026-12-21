@@ -20,12 +20,12 @@ This preview implements the shared web-client feature set. The Cardputer-only id
 
 ## Install / build
 
-Download the [Linux preview release](https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.8-preview.2). It is a separate
+Download the [Linux preview release](https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.9-preview.3). It is a separate
 **meshcore-zero-linux** package, not the Cardputer .deb. Install on the uConsole:
 
 ```sh
 mkdir -p "$HOME/.cache/meshcore-zero-linux"
-curl -fL https://github.com/unagisan69/meshcore-zero/releases/download/linux-v1.0.8-preview.2/meshcore-zero-linux_1.0.8%2Blinux2_arm64.deb \
+curl -fL https://github.com/unagisan69/meshcore-zero/releases/download/linux-v1.0.9-preview.3/meshcore-zero-linux_1.0.9%2Blinux3_arm64.deb \
   -o "$HOME/.cache/meshcore-zero-linux/meshcore-zero-linux.deb"
 sudo apt install "$HOME/.cache/meshcore-zero-linux/meshcore-zero-linux.deb"
 ```

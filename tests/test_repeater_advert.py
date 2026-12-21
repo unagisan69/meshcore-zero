@@ -18,11 +18,11 @@ class RepeaterTests(unittest.IsolatedAsyncioTestCase):
         self.ui=UI(self.store)
 
     async def test_confirmation_password_mask_cancel_and_retry(self):
-        self.ui.screen='nodes';await self.ui.key('enter')
+        self.ui.screen='nodes';await self.ui.key('enter');self.assertEqual(self.ui.screen,'node_actions');await self.ui.key('enter')
         self.assertEqual(self.ui.screen,'repeater');self.assertEqual(self.ui.repeater_state,'confirm')
         self.assertEqual(self.ui.active_tab(),2);self.assertEqual(self.ui.render().size,(320,170))
         await self.ui.key('tab');await self.ui.key('enter');self.assertEqual(self.ui.screen,'nodes')
-        await self.ui.key('enter');await self.ui.key('enter')
+        await self.ui.key('enter');await self.ui.key('enter');await self.ui.key('enter')
         for c in 'secret':await self.ui.key(c)
         with patch.object(self.ui.text,'draw',wraps=self.ui.text.draw) as draw:self.ui.render()
         self.assertFalse(any('secret' in str(c) for c in draw.call_args_list))

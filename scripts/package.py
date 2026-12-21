@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build an offline-installable APPLaunch .deb on ARM64 Debian/Python 3.13."""
 import json
+import hashlib
 import os
 from pathlib import Path
 import platform
@@ -21,16 +22,20 @@ def main():
     app=stage/'usr/share/meshcore-zero'
     app.mkdir(parents=True)
     runtime=ROOT/'build/runtime'
-    if not (runtime/'.complete').exists():
+    fingerprint=hashlib.sha256((ROOT/'requirements-radio.lock').read_bytes()).hexdigest()
+    if not (runtime/'.complete').exists() or (runtime/'.complete').read_text()!=fingerprint:
         if runtime.exists(): shutil.rmtree(runtime)
         subprocess.run([sys.executable,'-m','pip','install','--only-binary=:all:', '--target',str(runtime),'-r','requirements-radio.lock'],check=True)
-        (runtime/'.complete').touch()
+        (runtime/'.complete').write_text(fingerprint)
     for name in ('meshcore_zero','vendor','assets'):
         shutil.copytree(ROOT/name,app/name,ignore=shutil.ignore_patterns('__pycache__','*.pyc'))
     shutil.copytree(runtime,app/'runtime',ignore=shutil.ignore_patterns('__pycache__','*.pyc','.complete'))
-    entry=app/'runtime/bin/cffi-gen-src'
-    if entry.exists():
-        entry.write_bytes(b'#!/usr/bin/env python3\n'+entry.read_bytes().split(b'\n',1)[1])
+    # Runtime entry points must not retain the private build virtualenv path.
+    for entry in (app/'runtime/bin').glob('*'):
+        if entry.is_file():
+            data=entry.read_bytes();first,sep,rest=data.partition(b'\n')
+            if first.startswith(b'#!') and b'python' in first:
+                entry.write_bytes(b'#!/usr/bin/env python3\n'+rest)
     shutil.copy2(ROOT/'LICENSE',app/'LICENSE')
     shutil.copy2(ROOT/'THIRD_PARTY_NOTICES.md',app/'THIRD_PARTY_NOTICES.md')
     def write(path,text,mode=0o644):

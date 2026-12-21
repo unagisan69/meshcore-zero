@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://cardputer.cc/#/apps/MCZR">Cardputer app store · MCZR</a> ·
-  <a href="https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.8-preview.2">Linux / uConsole preview</a> ·
+  <a href="https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.9-preview.3">Linux / uConsole preview</a> ·
   <a href="https://github.com/unagisan69/meshcore-zero/releases">Releases</a> ·
   <a href="docs/user-guide.md">User guide</a> ·
   <a href="https://github.com/unagisan69/meshcore-zero/issues">Get help</a> ·
@@ -25,7 +25,7 @@ without a phone, companion radio, or internet connection.
 > **New: Linux / uConsole support.** The first public Linux preview includes a
 > maximized desktop window, direct AIO v2 radio access, and a paired web client
 > you can use from another computer or phone. Targets **ARM64 Debian 13 / Python
-> 3.13**, tested on uConsole CM4. [Download the Linux preview](https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.8-preview.2)
+> 3.13**, tested on uConsole CM4. [Download the Linux preview](https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.9-preview.3)
 > or read the [Linux setup guide](docs/linux.md).
 
 **Jump to:** [Screenshots](#screenshots) · [Install](#install) ·
@@ -106,13 +106,13 @@ hasn’t appeared. Updates preserve your identity, channels, and message history
 
 ### Linux / uConsole AIO v2
 
-Download the [Linux preview package](https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.8-preview.2) on an **ARM64 Debian 13 / Python 3.13**
+Download the [Linux preview package](https://github.com/unagisan69/meshcore-zero/releases/tag/linux-v1.0.9-preview.3) on an **ARM64 Debian 13 / Python 3.13**
 uConsole with the **HackerGadgets AIO v2 SX1262**. Install this Linux package
 separately from the Cardputer package:
 
 ```sh
 mkdir -p "$HOME/.cache/meshcore-zero-linux"
-curl -fL https://github.com/unagisan69/meshcore-zero/releases/download/linux-v1.0.8-preview.2/meshcore-zero-linux_1.0.8%2Blinux2_arm64.deb \
+curl -fL https://github.com/unagisan69/meshcore-zero/releases/download/linux-v1.0.9-preview.3/meshcore-zero-linux_1.0.9%2Blinux3_arm64.deb \
   -o "$HOME/.cache/meshcore-zero-linux/meshcore-zero-linux.deb"
 sudo apt install "$HOME/.cache/meshcore-zero-linux/meshcore-zero-linux.deb"
 ```
@@ -138,7 +138,7 @@ window also closes the preview's radio and web listeners; use
 3. **Join a conversation.** Open **Join** for a hashtag channel, a private channel
    with a shared key, or Public. Hashtag is the default type.
 4. **Start chatting.** Select a conversation, type your message, and press
-   **Enter**. For a DM, select a chat node in **Nodes**.
+   **Enter**. For a DM, select a chat node in **Nodes → Open chat**.
 
 The app sends one flood advert after its startup checks. Public uses a globe,
 hashtag channels use **#**, private channels use a lock, and DMs use **@**.
@@ -188,6 +188,22 @@ choice, off by default; it is not enabled automatically on the next launch.
 
 [Full controls and everyday use →](docs/user-guide.md#everyday-use)
 
+## Node actions
+
+Select a node in **Nodes** in the device app or web client to open its actions.
+**Ping** requests a fresh route and shows round-trip time and the outgoing/return
+paths. **Trace route** tests a learned relay route and shows per-hop SNR; run Ping
+first if the path is unknown. Both actions transmit over LoRa. Some nodes may not
+answer; a timeout does not prove the node is offline. For chat nodes, Trace tests
+the relay route rather than the chat endpoint; use Ping for a direct chat node.
+Three-byte learned paths use two-byte hashes for TRACE compatibility.
+
+**Reset path** asks for confirmation, then clears only that node’s learned route;
+it does not remove the contact or messages. **Share contact** shows a standard
+MeshCore link/QR from the saved signed advert without transmitting. If no advert
+is saved, it shows the public key instead. A shared advert can include the node’s
+advertised location. The web client also lets you select the link/key to copy.
+
 ## Features
 
 | Feature | What you can do |
@@ -195,7 +211,7 @@ choice, off by default; it is not enabled automatically on the next launch.
 | **Channels and DMs** | One inbox with message previews, unread counts, saved history, and offline color emoji |
 | **Private channels** | Join with a shared Hex or Base64 key; channel keys stay masked on entry |
 | **Channel options** | Mute notifications, set a scope override, clear history, or leave a channel |
-| **Nodes and repeaters** | Search nodes, start DMs, prioritize saved passwords, request repeater status, and edit supported settings |
+| **Nodes and repeaters** | Search nodes, start DMs, prioritize saved passwords, request repeater status, edit supported settings, and open Ping / Trace route / Reset path / Share contact actions |
 | **Map and GPS** | See advertised node positions on an offline radar; share local GPSD or use direct GPS/UART or a manual centre; optionally broadcast fresh fixes |
 | **Regional presets** | Automatically detect either supported CAP; choose community presets including Sacramento-Foothills, Scotland, Slovakia, Hungary, and experimental Japan, or create your own custom profiles |
 | **Identity and backups** | Import/export firmware-compatible identities; create and restore password-encrypted full backups |
