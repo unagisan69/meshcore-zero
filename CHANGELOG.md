@@ -1,7 +1,8 @@
 # Changelog
 
-## Linux preview 2 — Unreleased
+## Linux preview 2 — First public Linux/uConsole release
 
+- Announce Linux/uConsole support in the README, publish a separate Linux preview download and installation guide, and retain the stable Cardputer update channel. Remove build-machine paths from the bundled helper shebang.
 - Open the Linux desktop window maximized and give it a stable window class for launcher integration. Verify the packaged desktop launcher and maximized rendering on the uConsole.
 - Verify GPSD receiver communication; the live receiver had no visible satellites or position fix during this check, so location-advert delivery remains unverified.
 
