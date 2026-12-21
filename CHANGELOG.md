@@ -3,6 +3,7 @@
 ## 1.0.11 — Unreleased
 
 - Add Traffic to the web client and Linux/uConsole desktop frontend: live received packet types, routing, hop counts, relay hashes, size, RSSI and SNR. Include pause/resume, type and text filters, and local clear. Retain at most 500 receptions in memory, poll incrementally, and keep encrypted payloads and credentials out of the feed.
+- Build and install the matching Cardputer package so its paired web client also serves Traffic; preserve a private on-device database backup and align the package manifest at 1.0.11.
 - Pass 315 regression tests, build/install the Linux package through its desktop entry, inspect actual maximized uConsole rendering, and verify live reception from a separate device on #testing plus pause/resume and filters in Chrome.
 
 ## 1.0.10 — 2026-12-21
