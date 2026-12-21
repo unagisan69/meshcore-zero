@@ -5,7 +5,7 @@
 - Add a node actions menu to the device and web client, retaining Open chat and Request status alongside Ping, Trace route, Reset path, and Share contact.
 - Ping refreshes a learned route and reports round-trip time and outgoing/return paths. Trace shows round-trip relay hashes and SNR, including compatible two-byte traces of three-byte learned paths. Match replies to the active request and remove listeners on timeout or shutdown.
 - Confirm local path resets. Share saved signed adverts using standard MeshCore links and QR codes, with a public-key fallback when no advert is available. Protect web sharing behind browser pairing.
-- Include QR generation in the offline runtime and invalidate dependency caches when the runtime lock changes.
+- Include QR generation in the offline runtime and invalidate dependency caches when the runtime lock changes. Remove private build paths from bundled Python helper launchers.
 - Pass 302 regressions plus eight focused ARM64 tests, including independent QR decoding and delayed web-result handling. Verify the installed Linux web menu and contact QR in Chrome. Build both package variants; Cardputer physical LCD and live Ping/Trace radio validation remain pending.
 
 ## Linux preview 2 — First public Linux/uConsole release
