@@ -1,6 +1,8 @@
 # Changelog
 
-## 1.0.9 — Unreleased
+## 1.0.9 — 2026-12-21
+
+- Publish GitHub v1.0.9 and the separate Linux/uConsole preview 3; update Linux download links while retaining the separate stable Cardputer update channel.
 
 - Add a node actions menu to the device and web client, retaining Open chat and Request status alongside Ping, Trace route, Reset path, and Share contact.
 - Ping refreshes a learned route and reports round-trip time and outgoing/return paths. Trace shows round-trip relay hashes and SNR, including compatible two-byte traces of three-byte learned paths. Match replies to the active request and remove listeners on timeout or shutdown.
